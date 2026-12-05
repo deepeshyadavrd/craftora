@@ -1,0 +1,280 @@
+
+<nav class="main-navigation full-width" aria-label="Main menu">
+
+  <!-- DESKTOP NAVIGATION -->
+  <div class="main-navigation__desktop">
+    {% for link in section.settings.menu.links %}
+      <div class="main-navigation__item">
+        {% if link.links != blank %}
+          <details class="main-navigation__dropdown">
+            <summary>
+              <a href="{{ link.url }}">{{ link.title }}</a>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="m5 7 5 5 5-5"/>
+              </svg>
+            </summary>
+
+            <div class="main-navigation__mega">
+              <div class="main-navigation__mega-inner">
+                {% for child in link.links %}
+                  <div class="main-navigation__column">
+                    <a href="{{ child.url }}" class="main-navigation__column-title">
+                      {{ child.title }}
+                    </a>
+
+                    {% if child.links != blank %}
+                      <ul>
+                        {% for grandchild in child.links %}
+                          <li>
+                            <a href="{{ grandchild.url }}">{{ grandchild.title }}</a>
+                          </li>
+                        {% endfor %}
+                      </ul>
+                    {% endif %}
+                  </div>
+                {% endfor %}
+              </div>
+            </div>
+          </details>
+        {% else %}
+          <a href="{{ link.url }}">{{ link.title }}</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  <!-- MOBILE DRAWER OVERLAY -->
+  <div class="main-navigation__mobile-overlay" data-menu-close></div>
+
+  <!-- MOBILE DRAWER -->
+  <aside
+    class="main-navigation__mobile"
+    id="mobile-navigation-drawer"
+    aria-label="Mobile navigation"
+    aria-hidden="true"
+  >
+
+    <!-- DRAWER HEADER WITH LOGO -->
+    <div class="main-navigation__mobile-header">
+      <a href="{{ routes.root_url }}" class="main-navigation__mobile-logo">
+        {% if section.settings.mobile_logo != blank %}
+          {{
+            section.settings.mobile_logo
+            | image_url: width: 400
+            | image_tag:
+              widths: '120, 180, 240, 320, 400',
+              alt: shop.name,
+              class: 'main-navigation__mobile-logo-image'
+          }}
+        {% else %}
+          <span>{{ shop.name }}</span>
+        {% endif %}
+      </a>
+
+      <button
+        type="button"
+        class="main-navigation__mobile-close"
+        aria-label="Close menu"
+        data-menu-close
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- SCROLLABLE MENU AREA -->
+    <div class="main-navigation__mobile-content">
+      <div class="main-navigation__mobile-links">
+
+        {% for link in section.settings.menu.links %}
+
+          {% if link.links != blank %}
+            <details class="main-navigation__mobile-item">
+              <summary>
+                <span>{{ link.title }}</span>
+                <svg class="main-navigation__mobile-arrow"
+                  viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="m5 7 5 5 5-5"/>
+                </svg>
+              </summary>
+
+              <div class="main-navigation__mobile-submenu">
+                {% for child in link.links %}
+
+                  {% if child.links != blank %}
+                    <details class="main-navigation__mobile-subitem">
+                      <summary>
+                        <span>{{ child.title }}</span>
+                        <svg class="main-navigation__mobile-arrow"
+                          viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+                          <path d="m5 7 5 5 5-5"/>
+                        </svg>
+                      </summary>
+
+                      <div class="main-navigation__mobile-submenu-inner">
+                        {% for grandchild in child.links %}
+                          <a href="{{ grandchild.url }}">{{ grandchild.title }}</a>
+                        {% endfor %}
+                      </div>
+                    </details>
+                  {% else %}
+                    <a href="{{ child.url }}">{{ child.title }}</a>
+                  {% endif %}
+
+                {% endfor %}
+              </div>
+            </details>
+
+          {% else %}
+            <a class="main-navigation__mobile-link" href="{{ link.url }}">
+              {{ link.title }}
+            </a>
+          {% endif %}
+
+        {% endfor %}
+
+      </div>
+    </div>
+
+    <!-- FIXED DRAWER BOTTOM: UTILITY LINKS -->
+    <div class="main-navigation__mobile-utility" data-mobile-utility>
+    </div>
+
+  </aside>
+
+</nav>
+
+<script>
+(function () {
+  if (window.urbanwoodNavigationInitialized) return;
+  window.urbanwoodNavigationInitialized = true;
+
+  const desktopQuery = window.matchMedia('(min-width: 768px)');
+
+  function closeDesktopDropdowns(except) {
+    document.querySelectorAll('.main-navigation__dropdown[open]').forEach(function (item) {
+      if (item !== except) item.removeAttribute('open');
+    });
+  }
+
+  /* DESKTOP HOVER MENU */
+  document.addEventListener('pointerover', function (event) {
+    if (!desktopQuery.matches) return;
+
+    const dropdown = event.target.closest('.main-navigation__dropdown');
+    if (!dropdown) return;
+
+    if (event.relatedTarget && dropdown.contains(event.relatedTarget)) return;
+
+    closeDesktopDropdowns(dropdown);
+    dropdown.setAttribute('open', '');
+  });
+
+  document.addEventListener('pointerout', function (event) {
+    if (!desktopQuery.matches) return;
+
+    const dropdown = event.target.closest('.main-navigation__dropdown');
+    if (!dropdown) return;
+
+    if (event.relatedTarget && dropdown.contains(event.relatedTarget)) return;
+
+    dropdown.removeAttribute('open');
+  });
+
+  document.addEventListener('focusin', function (event) {
+    if (!desktopQuery.matches) return;
+
+    const dropdown = event.target.closest('.main-navigation__dropdown');
+    if (dropdown) {
+      closeDesktopDropdowns(dropdown);
+      dropdown.setAttribute('open', '');
+    }
+  });
+
+  document.addEventListener('focusout', function (event) {
+    if (!desktopQuery.matches) return;
+
+    const dropdown = event.target.closest('.main-navigation__dropdown');
+    if (!dropdown) return;
+
+    if (!event.relatedTarget || !dropdown.contains(event.relatedTarget)) {
+      dropdown.removeAttribute('open');
+    }
+  });
+
+  /* MOBILE DRAWER */
+  function getDrawer() {
+    return document.querySelector('.main-navigation__mobile');
+  }
+
+  function openDrawer() {
+    if (desktopQuery.matches) return;
+
+    const drawer = getDrawer();
+    if (!drawer) return;
+
+    drawer.classList.add('is-open');
+    drawer.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('mobile-menu-open');
+
+    const opener = document.querySelector('[data-menu-open]');
+    if (opener) opener.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeDrawer() {
+    const drawer = getDrawer();
+    if (!drawer) return;
+
+    drawer.classList.remove('is-open');
+    drawer.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('mobile-menu-open');
+
+    const opener = document.querySelector('[data-menu-open]');
+    if (opener) {
+      opener.setAttribute('aria-expanded', 'false');
+      opener.focus();
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-menu-open]')) {
+      event.preventDefault();
+      openDrawer();
+      return;
+    }
+
+    if (event.target.closest('[data-menu-close]')) {
+      event.preventDefault();
+      closeDrawer();
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') closeDrawer();
+  });
+
+  desktopQuery.addEventListener('change', function (event) {
+    if (event.matches) closeDrawer();
+  });
+
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Main navigation",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "menu",
+      "label": "Navigation menu"
+    },
+    {
+      "type": "image_picker",
+      "id": "mobile_logo",
+      "label": "Mobile drawer logo"
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,29 @@
+
+{
+  "type": "header",
+  "name": "Header group",
+  "sections": {
+    "utility_bar": {
+      "type": "utility-bar",
+      "settings": {}
+    },
+    "header": {
+      "type": "header",
+      "settings": {}
+    },
+    "navigation": {
+      "type": "main-navigation",
+      "settings": {}
+    },
+    "service_bar": {
+      "type": "service-bar",
+      "settings": {}
+    }
+  },
+  "order": [
+    "utility_bar",
+    "header",
+    "navigation",
+    "service_bar"
+  ]
+}

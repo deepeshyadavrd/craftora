@@ -1,0 +1,161 @@
+
+<div class="utility-bar full-width">
+  <div class="utility-bar__inner">
+
+    <!-- ANNOUNCEMENT SLIDER -->
+    <div class="utility-bar__left" aria-label="Store announcements">
+      {% if section.settings.left_menu != blank %}
+        <div class="utility-bar__slider" data-utility-slider>
+          {% for link in section.settings.left_menu.links %}
+            <a
+              href="{{ link.url }}"
+              class="utility-bar__slide{% if forloop.first %} is-active{% endif %}"
+              {% unless forloop.first %}aria-hidden="true"{% endunless %}
+            >
+              {{ link.title }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- DESKTOP UTILITY LINKS / MOVED INTO MOBILE DRAWER -->
+    <nav class="utility-bar__right" aria-label="Customer services" data-utility-links>
+
+      {% if section.settings.pincode_text != blank %}
+        <a href="{{ section.settings.pincode_link }}">
+          {{ section.settings.pincode_text }}
+        </a>
+      {% endif %}
+
+      {% if section.settings.right_menu != blank %}
+        {% for link in section.settings.right_menu.links %}
+          <a href="{{ link.url }}">{{ link.title }}</a>
+        {% endfor %}
+      {% endif %}
+
+      {% if section.settings.phone_number != blank %}
+        <a href="tel:{{ section.settings.phone_number | remove: ' ' }}">
+          Buy on Phone · {{ section.settings.phone_number }}
+        </a>
+      {% endif %}
+
+      {% if section.settings.track_text != blank %}
+        <a href="{{ section.settings.track_link }}">
+          {{ section.settings.track_text }}
+        </a>
+      {% endif %}
+
+    </nav>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  if (window.urbanwoodUtilityInitialized) return;
+  window.urbanwoodUtilityInitialized = true;
+
+  /* ANNOUNCEMENT SLIDER */
+  function initializeSlider() {
+    document.querySelectorAll('[data-utility-slider]').forEach(function (slider) {
+      if (slider.dataset.initialized) return;
+      slider.dataset.initialized = 'true';
+
+      const slides = Array.from(slider.querySelectorAll('.utility-bar__slide'));
+
+      if (slides.length < 2) return;
+
+      let current = 0;
+
+      window.setInterval(function () {
+        slides[current].classList.remove('is-active');
+        slides[current].setAttribute('aria-hidden', 'true');
+
+        current = (current + 1) % slides.length;
+
+        slides[current].classList.add('is-active');
+        slides[current].setAttribute('aria-hidden', 'false');
+      }, 3500);
+    });
+  }
+
+  /* MOVE UTILITY LINKS INTO THE MOBILE DRAWER */
+  function positionUtilityLinks() {
+    const utilityLinks = document.querySelector('[data-utility-links]');
+    const drawerTarget = document.querySelector('[data-mobile-utility]');
+    const originalParent = document.querySelector('.utility-bar__inner');
+
+    if (!utilityLinks || !originalParent) return;
+
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      if (drawerTarget && utilityLinks.parentElement !== drawerTarget) {
+        drawerTarget.appendChild(utilityLinks);
+      }
+    } else {
+      if (utilityLinks.parentElement !== originalParent) {
+        originalParent.appendChild(utilityLinks);
+      }
+    }
+  }
+
+  function initializeUtilityBar() {
+    initializeSlider();
+    positionUtilityLinks();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeUtilityBar);
+  } else {
+    initializeUtilityBar();
+  }
+
+  window.addEventListener('resize', positionUtilityLinks);
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Utility bar",
+  "settings": [
+    {
+      "type": "link_list",
+      "id": "left_menu",
+      "label": "Announcement slider menu"
+    },
+    {
+      "type": "text",
+      "id": "pincode_text",
+      "label": "Pincode text",
+      "default": "Deliver to — Enter PIN"
+    },
+    {
+      "type": "url",
+      "id": "pincode_link",
+      "label": "Pincode link"
+    },
+    {
+      "type": "link_list",
+      "id": "right_menu",
+      "label": "Right navigation menu"
+    },
+    {
+      "type": "text",
+      "id": "phone_number",
+      "label": "Phone number",
+      "default": "1800 000 0000"
+    },
+    {
+      "type": "text",
+      "id": "track_text",
+      "label": "Track order text",
+      "default": "Track Order"
+    },
+    {
+      "type": "url",
+      "id": "track_link",
+      "label": "Track order link"
+    }
+  ]
+}
+{% endschema %}

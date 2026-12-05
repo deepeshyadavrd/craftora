@@ -1,0 +1,140 @@
+
+<header class="main-header full-width">
+
+  <div class="main-header__inner">
+
+    <div class="main-header__mobile-toggle">
+      <button 
+        type="button" 
+        class="header-icon" 
+        aria-label="Open menu"
+        aria-controls="mobile-navigation-drawer"
+        aria-expanded="false"
+        data-menu-open
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M3 6h18M3 12h18M3 18h18"/>
+        </svg>
+      </button>
+    </div>
+
+    <a href="{{ routes.root_url }}" class="main-header__logo" style="max-width: {{ section.settings.logo_width }}px">
+      {% if section.settings.logo != blank %}
+        {{
+          section.settings.logo
+          | image_url: width: 500
+          | image_tag:
+            widths: '120, 180, 240, 360, 500',
+            class: 'main-header__logo-image',
+            alt: shop.name
+        }}
+      {% else %}
+        <span>{{ shop.name }}</span>
+      {% endif %}
+    </a>
+
+    {% if section.settings.show_search %}
+      <form action="{{ routes.search_url }}" method="get"
+        role="search" class="main-header__search">
+
+        <button type="submit" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <path d="m15.5 15.5 5 5"/>
+          </svg>
+        </button>
+
+        <input
+          type="search"
+          name="q"
+          placeholder="{{ section.settings.search_placeholder | escape }}"
+          value="{{ search.terms | escape }}"
+          aria-label="Search products"
+        >
+
+      </form>
+    {% endif %}
+
+    <div class="main-header__actions">
+
+      {% if section.settings.help_link != blank %}
+        <a href="{{ section.settings.help_link }}" class="header-icon" aria-label="Help">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.5 9a2.5 2.5 0 1 1 4.3 1.7c-1.2 1.2-1.8 1.5-1.8 3"/>
+            <path d="M12 17.5v.1"/>
+          </svg>
+        </a>
+      {% endif %}
+
+      {% if section.settings.show_account and shop.customer_accounts_enabled %}
+        <a href="{{ routes.account_url }}" class="header-icon" aria-label="Account">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>
+          </svg>
+        </a>
+      {% endif %}
+
+      <a href="{{ routes.cart_url }}" class="header-icon header-icon--cart" aria-label="Shopping bag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M5 8h14l-1 13H6L5 8Z"/>
+          <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+        </svg>
+
+        {% if cart.item_count > 0 %}
+          <span class="header-cart-count">{{ cart.item_count }}</span>
+        {% endif %}
+      </a>
+
+    </div>
+
+  </div>
+
+</header>
+
+{% schema %}
+{
+  "name": "Main header",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "Logo image"
+    },
+    {
+      "type": "range",
+      "id": "logo_width",
+      "label": "Logo width",
+      "min": 80,
+      "max": 260,
+      "step": 10,
+      "default": 150,
+      "unit": "px"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_search",
+      "label": "Show search",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "search_placeholder",
+      "label": "Search placeholder",
+      "default": "SEARCH"
+    },
+    {
+      "type": "url",
+      "id": "help_link",
+      "label": "Help page link"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_account",
+      "label": "Show account",
+      "default": true
+    }
+  ]
+}
+{% endschema %}

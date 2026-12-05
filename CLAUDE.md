@@ -1,0 +1,1 @@
+D:/shopify-uw/skeleton/AGENTS.md

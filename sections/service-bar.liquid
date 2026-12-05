@@ -1,0 +1,199 @@
+<div class="service-bar full-width">
+  <span class="service-bar__icon" aria-hidden="true">⌂</span>
+  <span class="service-bar__message">{{ section.settings.message | escape }}</span>
+
+  <button type="button" class="service-bar__pincode" data-pincode-open>
+    {{ section.settings.pincode_text | escape }}
+  </button>
+</div>
+
+<div class="pincode-modal" data-pincode-modal aria-hidden="true">
+  <div class="pincode-modal__overlay" data-pincode-close></div>
+
+  <div
+    class="pincode-modal__content"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="pincode-modal-title"
+  >
+    <button
+      type="button"
+      class="pincode-modal__close"
+      data-pincode-close
+      aria-label="Close"
+    >
+      &times;
+    </button>
+
+    <h2 id="pincode-modal-title">Check Delivery Availability</h2>
+    <p>Enter your 6-digit PIN code to save your delivery location.</p>
+
+    <form data-pincode-form>
+      <label for="delivery-pincode">Enter PIN code</label>
+
+      <div class="pincode-modal__input-row">
+        <input
+          id="delivery-pincode"
+          type="text"
+          inputmode="numeric"
+          maxlength="6"
+          pattern="[0-9]{6}"
+          placeholder="Enter 6-digit PIN"
+          autocomplete="postal-code"
+          required
+          data-pincode-input
+        >
+
+        <button type="submit">Save</button>
+      </div>
+
+      <p class="pincode-modal__saved-message" data-pincode-saved-message>
+        No pincode saved yet.
+      </p>
+
+      <p class="pincode-modal__error" data-pincode-error aria-live="polite"></p>
+    </form>
+  </div>
+</div>
+
+<script>
+(function () {
+  if (window.urbanwoodPincodeInitialized) return;
+  window.urbanwoodPincodeInitialized = true;
+
+  const STORAGE_KEY = 'urbanwood_delivery_pincode';
+
+  function getSavedPincode() {
+    try {
+      return localStorage.getItem(STORAGE_KEY) || '';
+    } catch (error) {
+      return '';
+    }
+  }
+
+  function updatePincodeDisplay(pincode) {
+    document.querySelectorAll('[data-pincode-label]').forEach(function (element) {
+      const emptyLabel = element.dataset.pincodeEmptyLabel || 'Deliver to — Enter PIN';
+
+      element.textContent = pincode
+        ? 'Deliver to — ' + pincode
+        : emptyLabel;
+    });
+  }
+
+  function updateSavedMessage(pincode) {
+    const message = document.querySelector('[data-pincode-saved-message]');
+    if (!message) return;
+
+    message.textContent = pincode
+      ? 'Saved pincode: ' + pincode
+      : 'No pincode saved yet.';
+  }
+
+  function openPincodeModal() {
+    const modal = document.querySelector('[data-pincode-modal]');
+    const input = document.querySelector('[data-pincode-input]');
+    const error = document.querySelector('[data-pincode-error]');
+
+    if (!modal || !input) return;
+
+    const savedPincode = getSavedPincode();
+
+    input.value = savedPincode;
+    if (error) error.textContent = '';
+
+    updateSavedMessage(savedPincode);
+    updatePincodeDisplay(savedPincode);
+
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+
+    window.setTimeout(function () {
+      input.focus();
+    }, 50);
+  }
+
+  function closePincodeModal() {
+    const modal = document.querySelector('[data-pincode-modal]');
+    if (!modal) return;
+
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  document.addEventListener('click', function (event) {
+    if (event.target.closest('[data-pincode-open]')) {
+      event.preventDefault();
+      openPincodeModal();
+      return;
+    }
+
+    if (event.target.closest('[data-pincode-close]')) {
+      closePincodeModal();
+    }
+  });
+
+  document.addEventListener('submit', function (event) {
+    const form = event.target.closest('[data-pincode-form]');
+    if (!form) return;
+
+    event.preventDefault();
+
+    const input = form.querySelector('[data-pincode-input]');
+    const error = form.querySelector('[data-pincode-error]');
+    const pincode = input ? input.value.trim() : '';
+
+    if (!/^[0-9]{6}$/.test(pincode)) {
+      if (error) error.textContent = 'Please enter a valid 6-digit PIN code.';
+      return;
+    }
+
+    try {
+      localStorage.setItem(STORAGE_KEY, pincode);
+    } catch (storageError) {
+      if (error) error.textContent = 'Could not save the PIN in this browser.';
+      return;
+    }
+
+    if (error) error.textContent = '';
+
+    updatePincodeDisplay(pincode);
+    updateSavedMessage(pincode);
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') {
+      closePincodeModal();
+    }
+  });
+
+  const savedPincode = getSavedPincode();
+  updatePincodeDisplay(savedPincode);
+  updateSavedMessage(savedPincode);
+})();
+</script>
+
+{% schema %}
+{
+  "name": "Service bar",
+  "settings": [
+    {
+      "type": "text",
+      "id": "message",
+      "label": "Message",
+      "default": "FREE DELIVERY & ASSEMBLY ON EVERY ORDER"
+    },
+    {
+      "type": "text",
+      "id": "pincode_text",
+      "label": "Pincode button text",
+      "default": "CHECK PINCODE"
+    },
+    {
+      "type": "url",
+      "id": "pincode_link",
+      "label": "Pincode link"
+    }
+  ]
+}
+{% endschema %}
