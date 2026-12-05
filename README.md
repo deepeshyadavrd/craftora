@@ -7,10 +7,10 @@
 
 A minimal, carefully structured Shopify theme designed to help you quickly get started. Designed with modularity, maintainability, and Shopify's best practices in mind.
 
-<p align="center">
+<!-- <p align="center">
   <a href="./LICENSE.md"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="License"></a>
-  <a href="./actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Shopify/skeleton-theme/actions/workflows/ci.yml/badge.svg"></a>
-</p>
+  
+</p> -->
 
 ## Getting started
 
@@ -29,8 +29,7 @@ If you use VS Code:
 Clone this repository using Git or Shopify CLI:
 
 ```bash
-git change to own github url
-## clone git@github.com:Shopify/skeleton-theme.git
+git clone https://github.com/deepeshyadavrd/craftora.git
 # or
 shopify theme init
 ```
