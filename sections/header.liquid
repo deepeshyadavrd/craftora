@@ -1,17 +1,10 @@
 
 <header class="main-header full-width">
-
   <div class="main-header__inner">
 
     <div class="main-header__mobile-toggle">
-      <button 
-        type="button" 
-        class="header-icon" 
-        aria-label="Open menu"
-        aria-controls="mobile-navigation-drawer"
-        aria-expanded="false"
-        data-menu-open
-      >
+      <button type="button" class="header-icon" aria-label="Open menu"
+        aria-controls="mobile-navigation-drawer" aria-expanded="false" data-menu-open>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
           <path d="M3 6h18M3 12h18M3 18h18"/>
         </svg>
@@ -34,28 +27,27 @@
     </a>
 
     {% if section.settings.show_search %}
-      <form action="{{ routes.search_url }}" method="get"
-        role="search" class="main-header__search">
+      <button type="button" class="main-header__search" data-search-open
+        aria-label="Open search">
+        <span>{{ section.settings.search_placeholder | escape }}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="10.5" cy="10.5" r="6.5"/>
+          <path d="m15.5 15.5 5 5"/>
+        </svg>
+      </button>
+    {% endif %}
 
-        <button type="submit" aria-label="Search">
+    <div class="main-header__actions">
+
+      {% if section.settings.show_search %}
+        <button type="button" class="header-icon main-header__search-icon"
+          data-search-open aria-label="Open search">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <circle cx="10.5" cy="10.5" r="6.5"/>
             <path d="m15.5 15.5 5 5"/>
           </svg>
         </button>
-
-        <input
-          type="search"
-          name="q"
-          placeholder="{{ section.settings.search_placeholder | escape }}"
-          value="{{ search.terms | escape }}"
-          aria-label="Search products"
-        >
-
-      </form>
-    {% endif %}
-
-    <div class="main-header__actions">
+      {% endif %}
 
       {% if section.settings.help_link != blank %}
         <a href="{{ section.settings.help_link }}" class="header-icon" aria-label="Help">
@@ -81,17 +73,172 @@
           <path d="M5 8h14l-1 13H6L5 8Z"/>
           <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
         </svg>
-
         {% if cart.item_count > 0 %}
           <span class="header-cart-count">{{ cart.item_count }}</span>
         {% endif %}
       </a>
 
     </div>
+  </div>
+</header>
 
+{% if section.settings.show_search %}
+  <div class="search-modal" data-search-modal aria-hidden="true">
+    <div class="search-modal__overlay" data-search-close></div>
+
+    <div class="search-modal__panel" role="dialog" aria-modal="true" aria-label="Search">
+      <button type="button" class="search-modal__close"
+        data-search-close aria-label="Close search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="m6 6 12 12M18 6 6 18"/>
+        </svg>
+      </button>
+
+      <form action="{{ routes.search_url }}" method="get" role="search"
+        class="search-modal__form">
+        <button type="submit" aria-label="Submit search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="10.5" cy="10.5" r="6.5"/>
+            <path d="m15.5 15.5 5 5"/>
+          </svg>
+        </button>
+        <input type="search" name="q" data-search-input
+          placeholder="{{ section.settings.search_placeholder | escape }}"
+          autocomplete="off" aria-label="Search products">
+      </form>
+
+      <div class="search-modal__content">
+        <div class="search-modal__trending" data-search-trending>
+          <h3>Trending Searches</h3>
+          <div class="search-modal__keywords">
+            {% for block in section.blocks %}
+              {% if block.type == 'trending_keyword' and block.settings.keyword != blank %}
+                <button type="button" data-search-keyword="{{ block.settings.keyword | escape }}"
+                  {{ block.shopify_attributes }}>
+                  {{ block.settings.keyword | escape }}
+                </button>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="search-modal__popular" data-search-suggestions hidden>
+          <h3>Popular Searches</h3>
+          <div class="search-modal__keywords">
+            <button type="button" data-search-keyword="Beds">Beds</button>
+            <button type="button" data-search-keyword="Sofas">Sofas</button>
+            <button type="button" data-search-keyword="Sofa Cum Bed">Sofa Cum Bed</button>
+            <button type="button" data-search-keyword="Dining Tables">Dining Tables</button>
+            <button type="button" data-search-keyword="Coffee Tables">Coffee Tables</button>
+          </div>
+          <div data-search-results></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-</header>
+  <script>
+    (() => {
+      const section = document.querySelector('#shopify-section-{{ section.id }}');
+      if (!section || section.dataset.searchInitialized) return;
+      section.dataset.searchInitialized = 'true';
+
+      const modal = section.querySelector('[data-search-modal]');
+      const input = section.querySelector('[data-search-input]');
+      const suggestions = section.querySelector('[data-search-suggestions]');
+      const results = section.querySelector('[data-search-results]');
+      const trending = section.querySelector('[data-search-trending]');
+      if (!modal || !input) return;
+
+      let searchTimer;
+
+      function openSearch() {
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('search-modal-open');
+        setTimeout(() => input.focus(), 100);
+      }
+
+      function closeSearch() {
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('search-modal-open');
+      }
+
+      section.querySelectorAll('[data-search-open]').forEach(button => {
+        button.addEventListener('click', openSearch);
+      });
+
+      modal.querySelectorAll('[data-search-close]').forEach(button => {
+        button.addEventListener('click', closeSearch);
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && modal.classList.contains('is-open')) {
+          closeSearch();
+        }
+      });
+
+      modal.querySelectorAll('[data-search-keyword]').forEach(button => {
+        button.addEventListener('click', () => {
+          input.value = button.dataset.searchKeyword;
+          input.focus();
+          input.form.requestSubmit();
+        });
+      });
+
+      const popular = section.querySelector('.search-modal__popular');
+
+      input.addEventListener('input', () => {
+        clearTimeout(searchTimer);
+        const query = input.value.trim();
+
+        if (query.length < 3) {
+          suggestions.hidden = true;
+          trending.hidden = false;
+          if (popular) popular.hidden = false;
+          results.replaceChildren();
+          return;
+        }
+
+        searchTimer = setTimeout(async () => {
+          try {
+            const url = '{{ routes.predictive_search_url }}.json?q='
+              + encodeURIComponent(query)
+              + '&resources[type]=product&resources[limit]=6';
+
+            const response = await fetch(url);
+            if (!response.ok) throw new Error('Search request failed');
+
+            const data = await response.json();
+            const products = data.resources?.results?.products || [];
+
+            results.replaceChildren();
+
+            products.forEach(product => {
+              const link = document.createElement('a');
+              link.href = product.url;
+              link.className = 'search-modal__result';
+              link.textContent = product.title;
+              results.appendChild(link);
+            });
+
+            trending.hidden = true;
+            suggestions.hidden = false;
+
+            if (!products.length) {
+              const empty = document.createElement('p');
+              empty.textContent = 'No product suggestions found.';
+              results.appendChild(empty);
+            }
+          } catch (error) {
+            suggestions.hidden = true;
+          }
+        }, 250);
+      });
+    })();
+  </script>
+{% endif %}
 
 {% schema %}
 {
@@ -135,6 +282,21 @@
       "label": "Show account",
       "default": true
     }
-  ]
+  ],
+  "blocks": [
+    {
+      "type": "trending_keyword",
+      "name": "Trending keyword",
+      "settings": [
+        {
+          "type": "text",
+          "id": "keyword",
+          "label": "Keyword",
+          "default": "Wooden Sofa"
+        }
+      ]
+    }
+  ],
+  "max_blocks": 8
 }
 {% endschema %}

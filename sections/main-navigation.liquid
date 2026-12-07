@@ -202,7 +202,56 @@
       dropdown.removeAttribute('open');
     }
   });
+/* MOBILE SUBMENU ANIMATION */
 
+document.addEventListener('click', function (event) {
+  const summary = event.target.closest(
+    '.main-navigation__mobile-item > summary, .main-navigation__mobile-subitem > summary'
+  );
+
+  if (!summary) return;
+
+  const details = summary.parentElement;
+  const content = summary.nextElementSibling;
+
+  if (!content) return;
+
+  event.preventDefault();
+
+  if (details.dataset.animating === 'true') return;
+
+  details.dataset.animating = 'true';
+
+  if (details.open) {
+    content.style.maxHeight = content.scrollHeight + 'px';
+    content.offsetHeight;
+
+    content.style.maxHeight = '0px';
+    content.style.opacity = '0';
+
+    setTimeout(function () {
+      details.open = false;
+      content.style.maxHeight = '';
+      content.style.opacity = '';
+      details.dataset.animating = 'false';
+    }, 350);
+
+  } else {
+    details.open = true;
+
+    content.style.maxHeight = '0px';
+    content.style.opacity = '0';
+    content.offsetHeight;
+
+    content.style.maxHeight = content.scrollHeight + 'px';
+    content.style.opacity = '1';
+
+    setTimeout(function () {
+      content.style.maxHeight = 'none';
+      details.dataset.animating = 'false';
+    }, 350);
+  }
+});
   /* MOBILE DRAWER */
   function getDrawer() {
     return document.querySelector('.main-navigation__mobile');
