@@ -14,7 +14,7 @@
     "utility_bar": {
       "type": "utility-bar",
       "settings": {
-        "left_menu": "",
+        "left_menu": "slider-menu",
         "pincode_text": "Deliver to — Enter PIN",
         "pincode_link": "",
         "right_menu": "",
