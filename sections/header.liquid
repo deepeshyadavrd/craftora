@@ -11,7 +11,8 @@
       </button>
     </div>
 
-    <a href="{{ routes.root_url }}" class="main-header__logo" style="max-width: {{ section.settings.logo_width }}px">
+    <a href="{{ routes.root_url }}" class="main-header__logo"
+      style="max-width: {{ section.settings.logo_width }}px">
       {% if section.settings.logo != blank %}
         {{
           section.settings.logo
@@ -87,53 +88,219 @@
     <div class="search-modal__overlay" data-search-close></div>
 
     <div class="search-modal__panel" role="dialog" aria-modal="true" aria-label="Search">
-      <button type="button" class="search-modal__close"
-        data-search-close aria-label="Close search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="m6 6 12 12M18 6 6 18"/>
-        </svg>
-      </button>
 
-      <form action="{{ routes.search_url }}" method="get" role="search"
-        class="search-modal__form">
-        <button type="submit" aria-label="Submit search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <circle cx="10.5" cy="10.5" r="6.5"/>
-            <path d="m15.5 15.5 5 5"/>
+      <div class="search-modal__top">
+        <form action="{{ routes.search_url }}" method="get" role="search"
+          class="search-modal__form">
+          <button type="submit" aria-label="Submit search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="10.5" cy="10.5" r="6.5"/>
+              <path d="m15.5 15.5 5 5"/>
+            </svg>
+          </button>
+          <input type="search" name="q" data-search-input
+            placeholder="{{ section.settings.search_placeholder | escape }}"
+            autocomplete="off" aria-label="Search products">
+        </form>
+
+        <button type="button" class="search-modal__close"
+          data-search-close aria-label="Close search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="m6 6 12 12M18 6 6 18"/>
           </svg>
+          <span>ESC</span>
         </button>
-        <input type="search" name="q" data-search-input
-          placeholder="{{ section.settings.search_placeholder | escape }}"
-          autocomplete="off" aria-label="Search products">
-      </form>
-
-      <div class="search-modal__content">
-        <div class="search-modal__trending" data-search-trending>
-          <h3>Trending Searches</h3>
-          <div class="search-modal__keywords">
-            {% for block in section.blocks %}
-              {% if block.type == 'trending_keyword' and block.settings.keyword != blank %}
-                <button type="button" data-search-keyword="{{ block.settings.keyword | escape }}"
-                  {{ block.shopify_attributes }}>
-                  {{ block.settings.keyword | escape }}
-                </button>
-              {% endif %}
-            {% endfor %}
-          </div>
-        </div>
-
-        <div class="search-modal__popular" data-search-suggestions hidden>
-          <h3>Popular Searches</h3>
-          <div class="search-modal__keywords">
-            <button type="button" data-search-keyword="Beds">Beds</button>
-            <button type="button" data-search-keyword="Sofas">Sofas</button>
-            <button type="button" data-search-keyword="Sofa Cum Bed">Sofa Cum Bed</button>
-            <button type="button" data-search-keyword="Dining Tables">Dining Tables</button>
-            <button type="button" data-search-keyword="Coffee Tables">Coffee Tables</button>
-          </div>
-          <div data-search-results></div>
-        </div>
       </div>
+
+      <div class="search-modal__default" data-search-default>
+
+        <p class="search-modal__intro">
+          {{ section.settings.search_intro | escape }}
+        </p>
+
+        {% assign hot_search_block = section.blocks | where: 'type', 'hot_search' | first %}
+
+        {% if hot_search_block != blank and hot_search_block.settings.keywords != blank %}
+          {% assign hot_keywords = hot_search_block.settings.keywords | newline_to_br | split: '<br />' %}
+          <section class="search-modal__section">
+            <h3>Hot Searches</h3>
+            <div class="search-modal__keywords">
+              {% for keyword in hot_keywords %}
+                {% assign keyword = keyword | strip %}
+                {% if keyword != blank %}
+                  <button type="button"
+                    data-search-keyword="{{ keyword | escape }}"
+                    {{ hot_search_block.shopify_attributes }}>
+                    {{ keyword | escape }}
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+        
+        
+        {% assign promotion_block = section.blocks | where: 'type', 'promotion' | first %}
+        
+        {% if promotion_block != blank %}
+          <section class="search-modal__section">
+            <h3>Promotions</h3>
+            <div class="search-modal__promotions">
+            
+              {% if promotion_block.settings.title_1 != blank %}
+                <a class="search-modal__promotion"
+                  href="{{ promotion_block.settings.link_1 | default: routes.all_products_collection_url }}"
+                  {{ promotion_block.shopify_attributes }}>
+                  {% if promotion_block.settings.label_1 != blank %}
+                    <span class="search-modal__promotion-label">
+                      {{ promotion_block.settings.label_1 | escape }}
+                    </span>
+                  {% endif %}
+                  <span class="search-modal__promotion-copy">
+                    <strong>{{ promotion_block.settings.title_1 | escape }}</strong>
+                    {% if promotion_block.settings.description_1 != blank %}
+                      <small>{{ promotion_block.settings.description_1 | escape }}</small>
+                    {% endif %}
+                  </span>
+                </a>
+              {% endif %}
+            
+              {% if promotion_block.settings.title_2 != blank %}
+                <a class="search-modal__promotion"
+                  href="{{ promotion_block.settings.link_2 | default: routes.all_products_collection_url }}">
+                  {% if promotion_block.settings.label_2 != blank %}
+                    <span class="search-modal__promotion-label">
+                      {{ promotion_block.settings.label_2 | escape }}
+                    </span>
+                  {% endif %}
+                  <span class="search-modal__promotion-copy">
+                    <strong>{{ promotion_block.settings.title_2 | escape }}</strong>
+                    {% if promotion_block.settings.description_2 != blank %}
+                      <small>{{ promotion_block.settings.description_2 | escape }}</small>
+                    {% endif %}
+                  </span>
+                </a>
+              {% endif %}
+            
+            </div>
+          </section>
+        {% endif %}
+        
+        
+        {% assign suggested_collection = section.settings.suggested_collection %}
+        
+        {% if suggested_collection != blank and suggested_collection.products_count > 0 %}
+          <section class="search-modal__section">
+            <div class="search-modal__section-heading">
+              <h3>{{ section.settings.suggested_heading | escape }}</h3>
+              <a href="{{ suggested_collection.url }}">View all</a>
+            </div>
+          
+            <div class="search-modal__products">
+              {% for product in suggested_collection.products limit: 6 %}
+                <div class="search-modal__product">
+                  <a href="{{ product.url }}" class="search-modal__product-image">
+                    {% if product.featured_image %}
+                      {{
+                        product.featured_image
+                        | image_url: width: 240
+                        | image_tag:
+                          loading: 'lazy',
+                          widths: '100, 160, 240',
+                          alt: product.title
+                      }}
+                    {% else %}
+                      {{ 'product-1' | placeholder_svg_tag }}
+                    {% endif %}
+                  </a>
+                
+                  <a href="{{ product.url }}" class="search-modal__product-title">
+                    {{ product.title | escape }}
+                  </a>
+                
+                  <span class="search-modal__product-price">
+                    {{ product.price | money }}
+                  </span>
+                
+                  {% if product.available %}
+                    {% assign first_available_variant = product.selected_or_first_available_variant %}
+                    {% if first_available_variant %}
+                      <form method="post" action="{{ routes.cart_add_url }}"
+                        class="search-modal__add-form">
+                        <input type="hidden" name="id" value="{{ first_available_variant.id }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit">Add to cart</button>
+                      </form>
+                    {% endif %}
+                  {% else %}
+                    <span class="search-modal__sold-out">Sold out</span>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+        
+        {% assign browse_collection_block = section.blocks | where: 'type', 'browse_collection' | first %}
+        {% assign browse_collections = browse_collection_block.settings.collections %}
+
+        {% if browse_collection_block != blank and browse_collections.size > 0 %}
+          <section class="search-modal__section">
+            <h3>Browse Collections</h3>
+          
+            <div class="search-modal__collections">
+              {% for browse_collection in browse_collections %}
+                {% assign image_setting_id = 'image_' | append: forloop.index %}
+                {% assign custom_image = browse_collection_block.settings[image_setting_id] %}
+                {% assign collection_image = custom_image | default: browse_collection.featured_image %}
+              
+                <a href="{{ browse_collection.url }}"
+                  class="search-modal__collection"
+                  {{ browse_collection_block.shopify_attributes }}>
+                
+                  {% if collection_image %}
+                    {{
+                      collection_image
+                      | image_url: width: 300
+                      | image_tag:
+                        loading: 'lazy',
+                        widths: '100, 150, 200, 300',
+                        alt: browse_collection.title
+                    }}
+                  {% endif %}
+                
+                  <span>{{ browse_collection.title | escape }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </section>
+        {% endif %}
+
+      </div>
+
+      <div class="search-modal__live" data-search-live hidden>
+        <div class="search-modal__live-heading">
+          <h3>Search Results</h3>
+        </div>
+      
+        <section class="search-modal__live-section" data-search-collections-section hidden>
+          <h3>Categories</h3>
+          <div class="search-modal__live-collections" data-search-collections></div>
+        </section>
+      
+        <section class="search-modal__live-section" data-search-products-section hidden>
+          <h3>Products</h3>
+          <div class="search-modal__live-products" data-search-results></div>
+        </section>
+      
+        <p class="search-modal__no-results" data-search-empty hidden>
+          No matching categories or products found. Try another search.
+        </p>
+      
+        <a href="{{ routes.search_url }}" class="search-modal__view-all"
+          data-search-view-all hidden>View all search results</a>
+      </div>
+
     </div>
   </div>
 
@@ -145,17 +312,30 @@
 
       const modal = section.querySelector('[data-search-modal]');
       const input = section.querySelector('[data-search-input]');
-      const suggestions = section.querySelector('[data-search-suggestions]');
+      const defaultContent = section.querySelector('[data-search-default]');
+      const liveContent = section.querySelector('[data-search-live]');
       const results = section.querySelector('[data-search-results]');
-      const trending = section.querySelector('[data-search-trending]');
+      const emptyMessage = section.querySelector('[data-search-empty]');
+      const viewAll = section.querySelector('[data-search-view-all]');
+
       if (!modal || !input) return;
 
       let searchTimer;
+      let requestNumber = 0;
+
+      function showDefaultContent() {
+        defaultContent.hidden = false;
+        liveContent.hidden = true;
+        results.replaceChildren();
+        emptyMessage.hidden = true;
+        viewAll.hidden = true;
+      }
 
       function openSearch() {
         modal.classList.add('is-open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.classList.add('search-modal-open');
+        showDefaultContent();
         setTimeout(() => input.focus(), 100);
       }
 
@@ -187,52 +367,133 @@
         });
       });
 
-      const popular = section.querySelector('.search-modal__popular');
+      function formatPrice(value) {
+        const currency = '{{ cart.currency.iso_code | default: shop.currency }}';
+        return new Intl.NumberFormat(undefined, {
+          style: 'currency',
+          currency: currency
+        }).format(Number(value) / 100);
+      }
+
+      function createProductCard(product) {
+        const card = document.createElement('article');
+        card.className = 'search-modal__live-product';
+
+        const link = document.createElement('a');
+        link.href = product.url;
+        link.className = 'search-modal__live-image';
+
+        if (product.featured_image) {
+          const image = document.createElement('img');
+          image.src = product.featured_image;
+          image.alt = product.title;
+          image.loading = 'lazy';
+          link.appendChild(image);
+        }
+
+        const details = document.createElement('div');
+        details.className = 'search-modal__live-details';
+
+        const title = document.createElement('a');
+        title.href = product.url;
+        title.className = 'search-modal__live-title';
+        title.textContent = product.title;
+
+        const price = document.createElement('span');
+        price.className = 'search-modal__live-price';
+        price.textContent = formatPrice(product.price);
+
+        details.append(title, price);
+        card.append(link, details);
+
+        const availableVariant = product.variants?.find(variant => variant.available);
+
+        if (availableVariant) {
+          const addButton = document.createElement('button');
+          addButton.type = 'button';
+          addButton.className = 'search-modal__live-add';
+          addButton.textContent = 'Add to cart';
+
+          addButton.addEventListener('click', async () => {
+            addButton.disabled = true;
+            addButton.textContent = 'Adding...';
+
+            try {
+              const response = await fetch('{{ routes.cart_add_url }}.js', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                  id: availableVariant.id,
+                  quantity: 1
+                })
+              });
+
+              if (!response.ok) throw new Error('Unable to add product');
+
+              addButton.textContent = 'Added';
+              document.dispatchEvent(new CustomEvent('cart:refresh'));
+            } catch (error) {
+              addButton.disabled = false;
+              addButton.textContent = 'Try again';
+            }
+          });
+
+          card.appendChild(addButton);
+        }
+
+        return card;
+      }
 
       input.addEventListener('input', () => {
         clearTimeout(searchTimer);
+
         const query = input.value.trim();
+        const currentRequest = ++requestNumber;
 
         if (query.length < 3) {
-          suggestions.hidden = true;
-          trending.hidden = false;
-          if (popular) popular.hidden = false;
-          results.replaceChildren();
+          showDefaultContent();
           return;
         }
+
+        defaultContent.hidden = true;
+        liveContent.hidden = false;
+        results.replaceChildren();
+        emptyMessage.hidden = true;
+        viewAll.hidden = true;
 
         searchTimer = setTimeout(async () => {
           try {
             const url = '{{ routes.predictive_search_url }}.json?q='
               + encodeURIComponent(query)
-              + '&resources[type]=product&resources[limit]=6';
+              + '&resources[type]=product&resources[limit]=6'
+              + '&resources[options][unavailable_products]=hide';
 
             const response = await fetch(url);
             if (!response.ok) throw new Error('Search request failed');
 
             const data = await response.json();
+
+            if (currentRequest !== requestNumber) return;
+
             const products = data.resources?.results?.products || [];
 
             results.replaceChildren();
 
             products.forEach(product => {
-              const link = document.createElement('a');
-              link.href = product.url;
-              link.className = 'search-modal__result';
-              link.textContent = product.title;
-              results.appendChild(link);
+              results.appendChild(createProductCard(product));
             });
 
-            trending.hidden = true;
-            suggestions.hidden = false;
+            emptyMessage.hidden = products.length > 0;
+            viewAll.hidden = false;
+            viewAll.href = '{{ routes.search_url }}?q=' + encodeURIComponent(query);
 
-            if (!products.length) {
-              const empty = document.createElement('p');
-              empty.textContent = 'No product suggestions found.';
-              results.appendChild(empty);
-            }
           } catch (error) {
-            suggestions.hidden = true;
+            if (currentRequest !== requestNumber) return;
+            emptyMessage.textContent = 'Unable to load suggestions. Please try again.';
+            emptyMessage.hidden = false;
           }
         }, 250);
       });
@@ -269,7 +530,24 @@
       "type": "text",
       "id": "search_placeholder",
       "label": "Search placeholder",
-      "default": "SEARCH"
+      "default": "Search products, collections..."
+    },
+    {
+      "type": "text",
+      "id": "search_intro",
+      "label": "Search introduction",
+      "default": "Start typing to search, or explore below"
+    },
+    {
+      "type": "collection",
+      "id": "suggested_collection",
+      "label": "Suggested products collection"
+    },
+    {
+      "type": "text",
+      "id": "suggested_heading",
+      "label": "Suggested products heading",
+      "default": "Suggested for you"
     },
     {
       "type": "url",
@@ -284,19 +562,159 @@
     }
   ],
   "blocks": [
-    {
-      "type": "trending_keyword",
-      "name": "Trending keyword",
-      "settings": [
-        {
-          "type": "text",
-          "id": "keyword",
-          "label": "Keyword",
-          "default": "Wooden Sofa"
-        }
-      ]
-    }
-  ],
-  "max_blocks": 8
+  {
+    "type": "hot_search",
+    "name": "Hot Searches",
+    "limit": 1,
+    "settings": [
+      {
+        "type": "textarea",
+        "id": "keywords",
+        "label": "Search keywords",
+        "info": "Enter one keyword per line.",
+        "default": "Beds\nSofas\nSofa Cum Bed\nDining Tables\nCoffee Tables"
+      }
+    ]
+  },
+  {
+    "type": "promotion",
+    "name": "Promotions",
+    "limit": 1,
+    "settings": [
+      {
+        "type": "header",
+        "content": "Promotion 1"
+      },
+      {
+        "type": "text",
+        "id": "label_1",
+        "label": "Small label",
+        "default": "Offer"
+      },
+      {
+        "type": "text",
+        "id": "title_1",
+        "label": "Promotion title",
+        "default": "Furniture for Every Home"
+      },
+      {
+        "type": "text",
+        "id": "description_1",
+        "label": "Description",
+        "default": "Explore our furniture collection"
+      },
+      {
+        "type": "url",
+        "id": "link_1",
+        "label": "Promotion link"
+      },
+      {
+        "type": "header",
+        "content": "Promotion 2"
+      },
+      {
+        "type": "text",
+        "id": "label_2",
+        "label": "Small label",
+        "default": "Explore"
+      },
+      {
+        "type": "text",
+        "id": "title_2",
+        "label": "Promotion title",
+        "default": "Explore Our Collections"
+      },
+      {
+        "type": "text",
+        "id": "description_2",
+        "label": "Description",
+        "default": "Find furniture for every room"
+      },
+      {
+        "type": "url",
+        "id": "link_2",
+        "label": "Promotion link"
+      }
+    ]
+  },
+  {
+    "type": "browse_collection",
+    "name": "Browse Collections",
+    "limit": 1,
+    "settings": [
+      {
+        "type": "collection_list",
+        "id": "collections",
+        "label": "Select collections",
+        "limit": 12
+      },
+      {
+        "type": "header",
+        "content": "Custom Collection Images"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_1",
+        "label": "Image 1 — First collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_2",
+        "label": "Image 2 — Second collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_3",
+        "label": "Image 3 — Third collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_4",
+        "label": "Image 4 — Fourth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_5",
+        "label": "Image 5 — Fifth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_6",
+        "label": "Image 6 — Sixth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_7",
+        "label": "Image 7 — Seventh collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_8",
+        "label": "Image 8 — Eighth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_9",
+        "label": "Image 9 — Ninth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_10",
+        "label": "Image 10 — Tenth collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_11",
+        "label": "Image 11 — Eleventh collection"
+      },
+      {
+        "type": "image_picker",
+        "id": "image_12",
+        "label": "Image 12 — Twelfth collection"
+      }
+    ]
+  }
+],
+"max_blocks": 3
 }
 {% endschema %}

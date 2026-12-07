@@ -25,11 +25,72 @@
     },
     "header": {
       "type": "header",
+      "blocks": {
+        "hot_search_BrkPV3": {
+          "type": "hot_search",
+          "settings": {
+            "keyword": "Coffee Tables"
+          }
+        },
+        "hot_search_A6XhHg": {
+          "type": "hot_search",
+          "settings": {
+            "keyword": "Dining Tables"
+          }
+        },
+        "hot_search_6aCTJn": {
+          "type": "hot_search",
+          "settings": {
+            "keyword": "Sofa Cum Bed"
+          }
+        },
+        "hot_search_bP8wN7": {
+          "type": "hot_search",
+          "settings": {
+            "keyword": "Sofas"
+          }
+        },
+        "browse_collection_adrUbP": {
+          "type": "browse_collection",
+          "settings": {
+            "collection": "frontpage",
+            "label": "All products",
+            "image": "shopify://shop_images/uw_logo.png"
+          }
+        },
+        "promotion_yMTbaC": {
+          "type": "promotion",
+          "settings": {
+            "label": "Offer",
+            "title": "Furniture for Every Home",
+            "description": "Every Need",
+            "link": ""
+          }
+        },
+        "hot_search_G7pPVp": {
+          "type": "hot_search",
+          "settings": {
+            "keyword": "Beds"
+          }
+        }
+      },
+      "block_order": [
+        "hot_search_BrkPV3",
+        "hot_search_A6XhHg",
+        "hot_search_6aCTJn",
+        "hot_search_bP8wN7",
+        "browse_collection_adrUbP",
+        "promotion_yMTbaC",
+        "hot_search_G7pPVp"
+      ],
       "settings": {
         "logo": "shopify://shop_images/uw_logo.png",
         "logo_width": 150,
         "show_search": true,
         "search_placeholder": "SEARCH",
+        "search_intro": "Start typing to search, or explore below",
+        "suggested_collection": "",
+        "suggested_heading": "Suggested for you",
         "help_link": "",
         "show_account": true
       }
