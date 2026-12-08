@@ -1,0 +1,441 @@
+
+<section class="uw-hero full-width" id="uw-hero-{{ section.id }}">
+    {% assign first_slide_found = false %}
+  
+    <div class="uw-hero__slider">
+      <div class="uw-hero__slides">
+        {% for i in (1..5) %}
+            {% assign desktop_key = 'slide_image_' | append: i %}
+            {% assign mobile_key = 'slide_image_' | append: i | append: '_mobile' %}
+            {% assign link_key = 'slide_link_' | append: i %}
+            
+            {% assign desktop_image = section.settings[desktop_key] %}
+            {% assign mobile_image = section.settings[mobile_key] %}
+            {% assign slide_link = section.settings[link_key] %}
+            
+            {% assign fallback_image = desktop_image | default: mobile_image %}
+            
+            {% if fallback_image != blank %}
+              <a
+                class="uw-hero__slide{% unless first_slide_found %} is-active{% endunless %}"
+                href="{{ slide_link | default: '#' }}"
+                {% unless first_slide_found %}aria-current="true"{% endunless %}
+              >
+                <picture>
+                  {% if mobile_image != blank %}
+                    <source
+                      media="(max-width: 749px)"
+                      srcset="{{ mobile_image | image_url: width: 1000 }}"
+                    >
+                  {% endif %}
+            
+                  {{ fallback_image | image_url: width: 2000 | image_tag:
+                    loading: 'eager',
+                    widths: '750, 1100, 1400, 1800, 2000',
+                    sizes: '100vw',
+                    class: 'uw-hero__image'
+                  }}
+                </picture>
+              </a>
+            
+              {% assign first_slide_found = true %}
+            {% endif %}
+        {% endfor %}
+      </div>
+  
+      {% if first_slide_found %}
+        <div class="uw-hero__controls" hidden>
+          <button class="uw-hero__arrow uw-hero__arrow--prev" type="button" aria-label="Previous slide">&#8249;</button>
+          <button class="uw-hero__arrow uw-hero__arrow--next" type="button" aria-label="Next slide">&#8250;</button>
+          <div class="uw-hero__dots"></div>
+        </div>
+      {% endif %}
+    </div>
+  
+    <div class="uw-hero__banners">
+        {% for i in (1..2) %}
+            {% assign image_key = 'banner_image_' | append: i %}
+            {% assign link_key = 'banner_link_' | append: i %}
+            {% assign banner_image = section.settings[image_key] %}
+            {% assign banner_link = section.settings[link_key] %}
+        
+            {% if banner_image != blank %}
+              <a class="uw-hero__banner" href="{{ banner_link | default: '#' }}">
+                {{ banner_image | image_url: width: 1000 | image_tag:
+                  loading: 'eager',
+                  widths: '400, 600, 900, 1000',
+                  sizes: '(max-width: 749px) 100vw, (max-width: 899px) 50vw, 30vw',
+                  class: 'uw-hero__image'
+                }}
+              </a>
+            {% endif %}
+          {% endfor %}
+    </div>
+  </section>
+  
+  <style>
+    #uw-hero-{{ section.id }} {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+      gap: 12px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slider {
+      position: relative;
+      min-width: 0;
+      overflow: hidden;
+      aspect-ratio: 1.65 / 1;
+      background: #f4f1ec;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slides,
+    #uw-hero-{{ section.id }} .uw-hero__slide {
+      position: absolute;
+      inset: 0;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slide {
+      display: block;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s ease;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slide.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slide picture,
+    #uw-hero-{{ section.id }} .uw-hero__banner picture {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__banners {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        min-width: 0;
+        min-height: 0;
+        height: auto;
+        aspect-ratio: 0.707 / 1;
+        overflow: hidden;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__banner {
+      display: block;
+      min-height: 0;
+      overflow: hidden;
+      background: #f4f1ec;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__image {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__controls {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 38px;
+      height: 38px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: #292722;
+      font-size: 25px;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__arrow--prev {
+      left: 14px;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__arrow--next {
+      right: 14px;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__dots {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      display: flex;
+      gap: 7px;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__dot {
+      width: 8px;
+      height: 8px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #ffffff80;
+      cursor: pointer;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__dot.is-active {
+      background: #fff;
+    }
+  
+    /* TABLET: 750px to 899px */
+@media (min-width: 750px) and (max-width: 899px) {
+    #uw-hero-{{ section.id }} {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slider {
+      aspect-ratio: 1.65 / 1;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__banners {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto;
+      height: auto;
+      gap: 10px;
+      aspect-ratio: auto;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__banner {
+      aspect-ratio: 1.5 / 1;
+    }
+  }
+  
+  /* MOBILE: Below 750px */
+  @media (max-width: 749px) {
+    #uw-hero-{{ section.id }} {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__slider {
+      aspect-ratio: 1.15 / 1;
+    }
+  
+    #uw-hero-{{ section.id }} .uw-hero__banners {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      height: auto;
+      gap: 8px;
+      aspect-ratio: auto;
+    }
+  
+    {% comment %} #uw-hero-{{ section.id }} .uw-hero__banner {
+      aspect-ratio: 2.5 / 1;
+    } {% endcomment %}
+  }
+  </style>
+  
+  <script>
+    (() => {
+      const root = document.getElementById('uw-hero-{{ section.id }}');
+      if (!root || root.dataset.initialized) return;
+      root.dataset.initialized = 'true';
+  
+      const slides = [...root.querySelectorAll('.uw-hero__slide')];
+      const controls = root.querySelector('.uw-hero__controls');
+  
+      if (slides.length < 2 || !controls) return;
+  
+      controls.hidden = false;
+  
+      const dotsContainer = root.querySelector('.uw-hero__dots');
+      const dots = [];
+      let current = 0;
+      let timer;
+  
+      slides.forEach((slide, index) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'uw-hero__dot' + (index === 0 ? ' is-active' : '');
+        dot.setAttribute('aria-label', 'Go to slide ' + (index + 1));
+        dot.addEventListener('click', () => showSlide(index));
+        dotsContainer.appendChild(dot);
+        dots.push(dot);
+      });
+  
+      function showSlide(index) {
+        current = (index + slides.length) % slides.length;
+  
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('is-active', i === current);
+  
+          if (i === current) {
+            slide.setAttribute('aria-current', 'true');
+          } else {
+            slide.removeAttribute('aria-current');
+          }
+        });
+  
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('is-active', i === current);
+        });
+  
+        restartTimer();
+      }
+  
+      function restartTimer() {
+        clearInterval(timer);
+        timer = setInterval(
+          () => showSlide(current + 1),
+          {{ section.settings.autoplay_speed | times: 1000 }}
+        );
+      }
+  
+      root.querySelector('.uw-hero__arrow--prev')
+        .addEventListener('click', () => showSlide(current - 1));
+  
+      root.querySelector('.uw-hero__arrow--next')
+        .addEventListener('click', () => showSlide(current + 1));
+  
+      restartTimer();
+    })();
+  </script>
+  
+  {% schema %}
+  {
+    "name": "Urbanwood hero",
+    "settings": [
+      {
+        "type": "header",
+        "content": "Main slider"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_1",
+        "label": "Slide 1 - Desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_1_mobile",
+        "label": "Slide 1 - Mobile"
+      },
+      {
+        "type": "url",
+        "id": "slide_link_1",
+        "label": "Slide 1 link"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_2",
+        "label": "Slide 2 - Desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_2_mobile",
+        "label": "Slide 2 - Mobile"
+      },
+      {
+        "type": "url",
+        "id": "slide_link_2",
+        "label": "Slide 2 link"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_3",
+        "label": "Slide 3 - Desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_3_mobile",
+        "label": "Slide 3 - Mobile"
+      },
+      {
+        "type": "url",
+        "id": "slide_link_3",
+        "label": "Slide 3 link"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_4",
+        "label": "Slide 4 - Desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_4_mobile",
+        "label": "Slide 4 - Mobile"
+      },
+      {
+        "type": "url",
+        "id": "slide_link_4",
+        "label": "Slide 4 link"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_5",
+        "label": "Slide 5 - Desktop"
+      },
+      {
+        "type": "image_picker",
+        "id": "slide_image_5_mobile",
+        "label": "Slide 5 - Mobile"
+      },
+      {
+        "type": "url",
+        "id": "slide_link_5",
+        "label": "Slide 5 link"
+      },
+      {
+        "type": "header",
+        "content": "Promotional banner 1"
+      },
+      {
+        "type": "image_picker",
+        "id": "banner_image_1",
+        "label": "Banner 1 image"
+      },
+      {
+        "type": "url",
+        "id": "banner_link_1",
+        "label": "Banner 1 link"
+      },
+      {
+        "type": "header",
+        "content": "Promotional banner 2"
+      },
+      {
+        "type": "image_picker",
+        "id": "banner_image_2",
+        "label": "Banner 2 image"
+      },
+      {
+        "type": "url",
+        "id": "banner_link_2",
+        "label": "Banner 2 link"
+      },
+      {
+        "type": "range",
+        "id": "autoplay_speed",
+        "label": "Slider autoplay speed",
+        "min": 3,
+        "max": 8,
+        "step": 1,
+        "unit": "s",
+        "default": 5
+      }
+    ],
+    "presets": [
+      {
+        "name": "Urbanwood hero"
+      }
+    ]
+  }
+  {% endschema %}
+  
