@@ -29,59 +29,38 @@
         "hot_search_BrkPV3": {
           "type": "hot_search",
           "settings": {
-            "keyword": "Coffee Tables"
-          }
-        },
-        "hot_search_A6XhHg": {
-          "type": "hot_search",
-          "settings": {
-            "keyword": "Dining Tables"
-          }
-        },
-        "hot_search_6aCTJn": {
-          "type": "hot_search",
-          "settings": {
-            "keyword": "Sofa Cum Bed"
-          }
-        },
-        "hot_search_bP8wN7": {
-          "type": "hot_search",
-          "settings": {
-            "keyword": "Sofas"
+            "keywords": "Coffee Tables\nDining Tables\nSofa Cum Bed\nSofas\nBeds"
           }
         },
         "browse_collection_adrUbP": {
           "type": "browse_collection",
           "settings": {
-            "collection": "frontpage",
-            "label": "All products",
-            "image": "shopify://shop_images/uw_logo.png"
+            "collections": [
+              "bedroom",
+              "frontpage"
+            ],
+            "image_1": "shopify://shop_images/ChatGPT_Image_Mar_12_2026_04_32_23_PM.png",
+            "image_2": "shopify://shop_images/uw_logo.png"
           }
         },
         "promotion_yMTbaC": {
           "type": "promotion",
           "settings": {
-            "label": "Offer",
-            "title": "Furniture for Every Home",
-            "description": "Every Need",
-            "link": ""
-          }
-        },
-        "hot_search_G7pPVp": {
-          "type": "hot_search",
-          "settings": {
-            "keyword": "Beds"
+            "label_1": "Offer",
+            "title_1": "Furniture for Every Home",
+            "description_1": "Explore our furniture collection",
+            "link_1": "",
+            "label_2": "Explore",
+            "title_2": "Explore Our Collections",
+            "description_2": "Find furniture for every room",
+            "link_2": ""
           }
         }
       },
       "block_order": [
         "hot_search_BrkPV3",
-        "hot_search_A6XhHg",
-        "hot_search_6aCTJn",
-        "hot_search_bP8wN7",
         "browse_collection_adrUbP",
-        "promotion_yMTbaC",
-        "hot_search_G7pPVp"
+        "promotion_yMTbaC"
       ],
       "settings": {
         "logo": "shopify://shop_images/uw_logo.png",
