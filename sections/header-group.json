@@ -36,8 +36,8 @@
           "type": "browse_collection",
           "settings": {
             "collections": [
-              "bedroom",
-              "frontpage"
+              "bedroom-furniture",
+              "living-room-furniture"
             ],
             "image_1": "shopify://shop_images/ChatGPT_Image_Mar_12_2026_04_32_23_PM.png",
             "image_2": "shopify://shop_images/uw_logo.png"

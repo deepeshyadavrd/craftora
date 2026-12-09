@@ -25,9 +25,76 @@
         "banner_link_2": "",
         "autoplay_speed": 5
       }
+    },
+    "shop_by_category_yVdVUA": {
+      "type": "shop-by-category",
+      "blocks": {
+        "main_category_LtYX8i": {
+          "type": "main_category",
+          "settings": {
+            "category": "storage",
+            "collections": [
+              "storage-furniture"
+            ]
+          }
+        },
+        "main_category_EUV4Vb": {
+          "type": "main_category",
+          "settings": {
+            "category": "living_room",
+            "collections": [
+              "living-room-furniture"
+            ]
+          }
+        },
+        "main_category_qX9bUw": {
+          "type": "main_category",
+          "settings": {
+            "category": "bedroom",
+            "collections": [
+              "bedroom-furniture",
+              "beds",
+              "king-size-beds",
+              "queen-size-beds",
+              "single-beds"
+            ]
+          }
+        },
+        "main_category_fdijmQ": {
+          "type": "main_category",
+          "settings": {
+            "category": "dining_room",
+            "collections": [
+              "dining-room-furniture"
+            ]
+          }
+        },
+        "main_category_jdbUmU": {
+          "type": "main_category",
+          "settings": {
+            "category": "study_table",
+            "collections": [
+              "study-room-furniture"
+            ]
+          }
+        }
+      },
+      "block_order": [
+        "main_category_LtYX8i",
+        "main_category_EUV4Vb",
+        "main_category_qX9bUw",
+        "main_category_fdijmQ",
+        "main_category_jdbUmU"
+      ],
+      "name": "Shop by Category",
+      "settings": {
+        "heading": "Explore Our Furniture",
+        "subtitle": "Find the perfect furniture for every space"
+      }
     }
   },
   "order": [
-    "urbanwood_hero"
+    "urbanwood_hero",
+    "shop_by_category_yVdVUA"
   ]
 }

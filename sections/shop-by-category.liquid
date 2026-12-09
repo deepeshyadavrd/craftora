@@ -1,0 +1,437 @@
+
+<section id="uw-shop-category-{{ section.id }}" class="uw-shop-category">
+    <div class="uw-shop-category__container">
+  
+      {% if section.settings.heading != blank %}
+        <h2 class="uw-shop-category__heading">{{ section.settings.heading | escape }}</h2>
+      {% endif %}
+  
+      {% if section.settings.subtitle != blank %}
+        <p class="uw-shop-category__subtitle">{{ section.settings.subtitle | escape }}</p>
+      {% endif %}
+  
+      <div class="uw-shop-category__tabs" role="tablist" aria-label="Furniture categories">
+        <button type="button" class="uw-shop-category__tab is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+        <button type="button" class="uw-shop-category__tab" data-filter="living_room" role="tab" aria-selected="false">Living Room</button>
+        <button type="button" class="uw-shop-category__tab" data-filter="bedroom" role="tab" aria-selected="false">Bedroom</button>
+        <button type="button" class="uw-shop-category__tab" data-filter="dining_room" role="tab" aria-selected="false">Dining Room</button>
+        <button type="button" class="uw-shop-category__tab" data-filter="study_table" role="tab" aria-selected="false">Study Table</button>
+        <button type="button" class="uw-shop-category__tab" data-filter="storage" role="tab" aria-selected="false">Storage</button>
+      </div>
+  
+      <div class="uw-shop-category__slider">
+        <button type="button" class="uw-shop-category__arrow uw-shop-category__prev" aria-label="Previous subcategories">
+          &lsaquo;
+        </button>
+  
+        <div class="uw-shop-category__track">
+          {% for block in section.blocks %}
+            {% for collection in block.settings.collections %}
+              <a
+                href="{{ collection.url }}"
+                class="uw-shop-category__card"
+                data-category-card
+                data-category="{{ block.settings.category }}"
+                {{ block.shopify_attributes }}
+              >
+                <div class="uw-shop-category__image">
+                  {% assign card_image = collection.image | default: collection.products.first.featured_image %}
+  
+                  {% if card_image != blank %}
+                    {{ card_image | image_url: width: 700 | image_tag:
+                      loading: 'lazy',
+                      widths: '200, 300, 450, 600, 700',
+                      sizes: '(max-width: 749px) 25vw, (max-width: 989px) 20vw, 16vw',
+                      class: 'uw-shop-category__img'
+                    }}
+                  {% else %}
+                    {{ 'collection-1' | placeholder_svg_tag: 'uw-shop-category__placeholder' }}
+                  {% endif %}
+                </div>
+  
+                <h3 class="uw-shop-category__card-title">{{ collection.title | escape }}</h3>
+              </a>
+            {% endfor %}
+          {% endfor %}
+        </div>
+  
+        <button type="button" class="uw-shop-category__arrow uw-shop-category__next" aria-label="Next subcategories">
+          &rsaquo;
+        </button>
+      </div>
+  
+      {% if section.blocks.size == 0 %}
+        <p class="uw-shop-category__empty">Add main categories using the Theme Editor.</p>
+      {% endif %}
+  
+    </div>
+  </section>
+  
+  <style>
+    #uw-shop-category-{{ section.id }} {
+      width: 100%;
+      padding: 50px 0;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 30px;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__heading {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 600;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__subtitle {
+      margin: 0 0 25px;
+      text-align: center;
+      color: #777;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__tabs {
+      display: flex;
+      justify-content: center;
+      gap: 32px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid #e5e5e5;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__tab {
+      position: relative;
+      border: 0;
+      background: transparent;
+      padding: 12px 2px;
+      color: #666;
+      font: inherit;
+      font-size: 15px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__tab.is-active {
+      color: #222;
+      font-weight: 600;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__tab.is-active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: currentColor;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__slider {
+      position: relative;
+      padding: 0 34px;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__track {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - 90px) / 6);
+      gap: 18px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__track::-webkit-scrollbar {
+      display: none;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__card {
+      display: block;
+      min-width: 0;
+      color: inherit;
+      text-decoration: none;
+      scroll-snap-align: start;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__image {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: #f5f5f5;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__img,
+    #uw-shop-category-{{ section.id }} .uw-shop-category__placeholder {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__card:hover .uw-shop-category__img {
+      transform: scale(1.04);
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__card-title {
+      margin: 12px 0 0;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 500;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__card[hidden] {
+      display: none !important;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__arrow {
+      position: absolute;
+      top: 40%;
+      z-index: 2;
+      width: 30px;
+      height: 30px;
+      border: 1px solid #ddd;
+      border-radius: 50%;
+      background: #fff;
+      color: #222;
+      font-size: 24px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__prev {
+      left: 0;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__next {
+      right: 0;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__arrow:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  
+    #uw-shop-category-{{ section.id }} .uw-shop-category__empty {
+      text-align: center;
+      color: #777;
+    }
+  
+    @media (max-width: 989px) {
+      #uw-shop-category-{{ section.id }} .uw-shop-category__track {
+        grid-auto-columns: calc((100% - 72px) / 5);
+        gap: 18px;
+      }
+    }
+  
+    @media (max-width: 749px) {
+      #uw-shop-category-{{ section.id }} {
+        padding: 35px 0;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__container {
+        padding: 0 15px;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__heading {
+        font-size: 23px;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__subtitle {
+        font-size: 13px;
+        margin-bottom: 18px;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__tabs {
+        justify-content: flex-start;
+        gap: 22px;
+        overflow-x: auto;
+        margin-bottom: 20px;
+        scrollbar-width: none;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__tabs::-webkit-scrollbar {
+        display: none;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__tab {
+        font-size: 14px;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__slider {
+        padding: 0;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__track {
+        grid-auto-columns: calc((100% - 36px) / 4);
+        gap: 12px;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__arrow {
+        display: none;
+      }
+  
+      #uw-shop-category-{{ section.id }} .uw-shop-category__card-title {
+        margin-top: 9px;
+        font-size: 13px;
+      }
+    }
+  </style>
+  
+  <script>
+    (() => {
+      const root = document.getElementById('uw-shop-category-{{ section.id }}');
+  
+      if (!root || root.dataset.initialized) return;
+      root.dataset.initialized = 'true';
+  
+      const tabs = root.querySelectorAll('.uw-shop-category__tab');
+      const cards = root.querySelectorAll('[data-category-card]');
+      const track = root.querySelector('.uw-shop-category__track');
+      const prev = root.querySelector('.uw-shop-category__prev');
+      const next = root.querySelector('.uw-shop-category__next');
+  
+      if (!track || !prev || !next) return;
+  
+      const updateArrows = () => {
+        const maxScroll = track.scrollWidth - track.clientWidth;
+        prev.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= maxScroll - 2;
+      };
+  
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const filter = tab.dataset.filter;
+  
+          tabs.forEach((item) => {
+            const active = item === tab;
+            item.classList.toggle('is-active', active);
+            item.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+  
+          cards.forEach((card) => {
+            card.hidden = filter !== 'all' && card.dataset.category !== filter;
+          });
+  
+          track.scrollLeft = 0;
+          requestAnimationFrame(updateArrows);
+        });
+      });
+  
+      prev.addEventListener('click', () => {
+        track.scrollBy({ left: -track.clientWidth * 0.8, behavior: 'smooth' });
+      });
+  
+      next.addEventListener('click', () => {
+        track.scrollBy({ left: track.clientWidth * 0.8, behavior: 'smooth' });
+      });
+  
+      track.addEventListener('scroll', updateArrows, { passive: true });
+      window.addEventListener('resize', updateArrows);
+  
+      updateArrows();
+    })();
+  </script>
+  
+  {% schema %}
+  {
+    "name": "Shop by Category",
+    "settings": [
+      {
+        "type": "text",
+        "id": "heading",
+        "label": "Heading",
+        "default": "Explore Our Furniture"
+      },
+      {
+        "type": "text",
+        "id": "subtitle",
+        "label": "Subtitle",
+        "default": "Find the perfect furniture for every space"
+      }
+    ],
+    "blocks": [
+      {
+        "type": "main_category",
+        "name": "Main category",
+        "settings": [
+          {
+            "type": "select",
+            "id": "category",
+            "label": "Main category",
+            "options": [
+              {
+                "value": "living_room",
+                "label": "Living Room"
+              },
+              {
+                "value": "bedroom",
+                "label": "Bedroom"
+              },
+              {
+                "value": "dining_room",
+                "label": "Dining Room"
+              },
+              {
+                "value": "study_table",
+                "label": "Study Table"
+              },
+              {
+                "value": "storage",
+                "label": "Storage"
+              }
+            ],
+            "default": "living_room"
+          },
+          {
+            "type": "collection_list",
+            "id": "collections",
+            "label": "Subcategory collections",
+            "limit": 30
+          }
+        ]
+      }
+    ],
+    "max_blocks": 5,
+    "presets": [
+      {
+        "name": "Shop by Category",
+        "blocks": [
+          {
+            "type": "main_category",
+            "settings": {
+              "category": "living_room"
+            }
+          },
+          {
+            "type": "main_category",
+            "settings": {
+              "category": "bedroom"
+            }
+          },
+          {
+            "type": "main_category",
+            "settings": {
+              "category": "dining_room"
+            }
+          },
+          {
+            "type": "main_category",
+            "settings": {
+              "category": "study_table"
+            }
+          },
+          {
+            "type": "main_category",
+            "settings": {
+              "category": "storage"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  {% endschema %}
+  
