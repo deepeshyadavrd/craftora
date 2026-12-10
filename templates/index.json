@@ -12,8 +12,8 @@
     "urbanwood_hero": {
       "type": "urbanwood-hero",
       "settings": {
-        "slide_image_1": "shopify://shop_images/desktop-slider_46b3ffc9-06f5-44f5-92b5-c6733c9ed834.jpg",
-        "slide_image_1_mobile": "shopify://shop_images/mobile-slider_553231ca-7b63-44db-8c3f-9f7737fe65a2.jpg",
+        "slide_image_1": "shopify://shop_images/desktop-slider-1.jpg",
+        "slide_image_1_mobile": "shopify://shop_images/mobile-slider-1.jpg",
         "slide_link_1": "",
         "slide_link_2": "",
         "slide_link_3": "",

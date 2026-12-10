@@ -59,7 +59,9 @@
           &rsaquo;
         </button>
       </div>
-  
+      
+      <div class="uw-shop-category__dots" aria-label="Subcategory slider pages"></div>
+
       {% if section.blocks.size == 0 %}
         <p class="uw-shop-category__empty">Add main categories using the Theme Editor.</p>
       {% endif %}
@@ -213,6 +215,34 @@
       opacity: 0.3;
       cursor: default;
     }
+    #uw-shop-category-{{ section.id }} .uw-shop-category__dots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 20px;
+    }
+    #uw-shop-category-{{ section.id }} .uw-shop-category__dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #d5d5d5;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    
+    #uw-shop-category-{{ section.id }} .uw-shop-category__dot.is-active {
+      width: 20px;
+      border-radius: 10px;
+      background: #222;
+    }
+    
+    #uw-shop-category-{{ section.id }} .uw-shop-category__dots[hidden] {
+      display: none;
+    }
   
     #uw-shop-category-{{ section.id }} .uw-shop-category__empty {
       text-align: center;
@@ -292,13 +322,83 @@
       const track = root.querySelector('.uw-shop-category__track');
       const prev = root.querySelector('.uw-shop-category__prev');
       const next = root.querySelector('.uw-shop-category__next');
+      const dotsContainer = root.querySelector('.uw-shop-category__dots');
   
-      if (!track || !prev || !next) return;
+      if (!track || !prev || !next || !dotsContainer) return;
+  
+      let pageTargets = [];
   
       const updateArrows = () => {
         const maxScroll = track.scrollWidth - track.clientWidth;
+  
         prev.disabled = track.scrollLeft <= 2;
         next.disabled = track.scrollLeft >= maxScroll - 2;
+      };
+  
+      const updateActiveDot = () => {
+        if (!pageTargets.length) return;
+  
+        let activeIndex = 0;
+        let closestDistance = Infinity;
+  
+        pageTargets.forEach((target, index) => {
+          const distance = Math.abs(track.scrollLeft - target);
+  
+          if (distance < closestDistance) {
+            closestDistance = distance;
+            activeIndex = index;
+          }
+        });
+  
+        dotsContainer.querySelectorAll('.uw-shop-category__dot').forEach((dot, index) => {
+          dot.classList.toggle('is-active', index === activeIndex);
+          dot.setAttribute('aria-current', index === activeIndex ? 'true' : 'false');
+        });
+      };
+  
+      const updateDots = () => {
+        const maxScroll = track.scrollWidth - track.clientWidth;
+  
+        if (maxScroll <= 2) {
+          dotsContainer.innerHTML = '';
+          dotsContainer.hidden = true;
+          pageTargets = [];
+          return;
+        }
+  
+        dotsContainer.hidden = false;
+  
+        const pageCount = Math.ceil(track.scrollWidth / track.clientWidth);
+  
+        pageTargets = Array.from({ length: pageCount }, (_, index) => {
+          return Math.min(index * track.clientWidth, maxScroll);
+        });
+  
+        dotsContainer.innerHTML = '';
+  
+        pageTargets.forEach((target, index) => {
+          const dot = document.createElement('button');
+  
+          dot.type = 'button';
+          dot.className = 'uw-shop-category__dot';
+          dot.setAttribute('aria-label', `Go to slider page ${index + 1}`);
+  
+          dot.addEventListener('click', () => {
+            track.scrollTo({
+              left: target,
+              behavior: 'smooth'
+            });
+          });
+  
+          dotsContainer.appendChild(dot);
+        });
+  
+        updateActiveDot();
+      };
+  
+      const updateLayout = () => {
+        updateArrows();
+        updateDots();
       };
   
       tabs.forEach((tab) => {
@@ -316,22 +416,33 @@
           });
   
           track.scrollLeft = 0;
-          requestAnimationFrame(updateArrows);
+  
+          requestAnimationFrame(updateLayout);
         });
       });
   
       prev.addEventListener('click', () => {
-        track.scrollBy({ left: -track.clientWidth * 0.8, behavior: 'smooth' });
+        track.scrollBy({
+          left: -track.clientWidth * 0.8,
+          behavior: 'smooth'
+        });
       });
   
       next.addEventListener('click', () => {
-        track.scrollBy({ left: track.clientWidth * 0.8, behavior: 'smooth' });
+        track.scrollBy({
+          left: track.clientWidth * 0.8,
+          behavior: 'smooth'
+        });
       });
   
-      track.addEventListener('scroll', updateArrows, { passive: true });
-      window.addEventListener('resize', updateArrows);
+      track.addEventListener('scroll', () => {
+        updateArrows();
+        updateActiveDot();
+      }, { passive: true });
   
-      updateArrows();
+      window.addEventListener('resize', updateLayout);
+  
+      updateLayout();
     })();
   </script>
   
