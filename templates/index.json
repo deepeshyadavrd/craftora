@@ -91,10 +91,29 @@
         "heading": "Explore Our Furniture",
         "subtitle": "Find the perfect furniture for every space"
       }
+    },
+    "explore_furniture_collections_nya9zF": {
+      "type": "explore-furniture-collections",
+      "name": "Explore Collections",
+      "settings": {
+        "heading": "Explore Furniture Collections",
+        "subtitle": "Discover furniture with designs that belong together",
+        "collections": [
+          "bedroom-furniture",
+          "dining-room-furniture",
+          "platform-beds",
+          "storage-furniture",
+          "sofa-cum-beds",
+          "study-room-furniture"
+        ],
+        "show_link_text": true,
+        "link_text": "Explore Collection"
+      }
     }
   },
   "order": [
     "urbanwood_hero",
-    "shop_by_category_yVdVUA"
+    "shop_by_category_yVdVUA",
+    "explore_furniture_collections_nya9zF"
   ]
 }
