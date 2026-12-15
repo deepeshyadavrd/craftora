@@ -109,11 +109,33 @@
         "show_link_text": true,
         "link_text": "Explore Collection"
       }
+    },
+    "featured_products_KbYVtj": {
+      "type": "featured-products",
+      "name": "Featured Products",
+      "settings": {
+        "heading": "Our Featured Furniture",
+        "subtitle": "Discover our latest designs and customer favourites",
+        "new_arrivals_label": "New Arrivals",
+        "best_sellers_label": "Best Sellers",
+        "clearance_label": "Clearance",
+        "new_arrivals_collection": "",
+        "best_sellers_collection": "",
+        "clearance_collection": "",
+        "products_to_show": 8,
+        "show_category": true,
+        "show_variant_images": true,
+        "show_ratings": true,
+        "delivery_text": "2-3 days",
+        "show_view_all": true,
+        "view_all_text": "View All Products"
+      }
     }
   },
   "order": [
     "urbanwood_hero",
     "shop_by_category_yVdVUA",
-    "explore_furniture_collections_nya9zF"
+    "explore_furniture_collections_nya9zF",
+    "featured_products_KbYVtj"
   ]
 }

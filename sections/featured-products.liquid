@@ -1,0 +1,834 @@
+
+{% liquid
+    assign new_arrivals_collection = section.settings.new_arrivals_collection
+    if new_arrivals_collection == blank
+      assign new_arrivals_collection = collections['new-arrivals']
+    endif
+  
+    assign best_sellers_collection = section.settings.best_sellers_collection
+    if best_sellers_collection == blank
+      assign best_sellers_collection = collections['best-sellers']
+    endif
+  
+    assign clearance_collection = section.settings.clearance_collection
+    if clearance_collection == blank
+      assign clearance_collection = collections['clearance']
+    endif
+  %}
+  
+  <section id="uw-featured-products-{{ section.id }}" class="uw-featured-products">
+    <div class="uw-featured-products__container">
+  
+      {% if section.settings.heading != blank %}
+        <h2 class="uw-featured-products__heading">
+          {{ section.settings.heading | escape }}
+        </h2>
+      {% endif %}
+  
+      {% if section.settings.subtitle != blank %}
+        <p class="uw-featured-products__subtitle">
+          {{ section.settings.subtitle | escape }}
+        </p>
+      {% endif %}
+  
+      <div class="uw-featured-products__tabs" role="tablist" aria-label="Featured product categories">
+        <button
+          type="button"
+          class="uw-featured-products__tab is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="uw-fp-panel-new-{{ section.id }}"
+          data-tab="new"
+        >
+          {{ section.settings.new_arrivals_label | escape }}
+        </button>
+  
+        <button
+          type="button"
+          class="uw-featured-products__tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="uw-fp-panel-best-{{ section.id }}"
+          data-tab="best"
+        >
+          {{ section.settings.best_sellers_label | escape }}
+        </button>
+  
+        <button
+          type="button"
+          class="uw-featured-products__tab"
+          role="tab"
+          aria-selected="false"
+          aria-controls="uw-fp-panel-clearance-{{ section.id }}"
+          data-tab="clearance"
+        >
+          {{ section.settings.clearance_label | escape }}
+        </button>
+      </div>
+  
+      {% assign tab_keys = 'new,best,clearance' | split: ',' %}
+  
+      {% for tab_key in tab_keys %}
+        {% liquid
+          assign current_collection = blank
+          assign panel_id = 'new'
+  
+          case tab_key
+            when 'new'
+              assign current_collection = new_arrivals_collection
+              assign panel_id = 'new'
+            when 'best'
+              assign current_collection = best_sellers_collection
+              assign panel_id = 'best'
+            when 'clearance'
+              assign current_collection = clearance_collection
+              assign panel_id = 'clearance'
+          endcase
+        %}
+  
+        <div
+          id="uw-fp-panel-{{ panel_id }}-{{ section.id }}"
+          class="uw-featured-products__panel{% if forloop.first %} is-active{% endif %}"
+          role="tabpanel"
+          data-panel="{{ panel_id }}"
+          {% unless forloop.first %}hidden{% endunless %}
+        >
+          {% if current_collection != blank and current_collection.products_count > 0 %}
+  
+            <div class="uw-featured-products__slider">
+              <button
+                type="button"
+                class="uw-featured-products__arrow uw-featured-products__prev"
+                aria-label="Previous products"
+              >
+                &lsaquo;
+              </button>
+  
+              <div class="uw-featured-products__track">
+                {% for product in current_collection.products limit: section.settings.products_to_show %}
+                  <div class="uw-featured-products__card">
+  
+                    <a href="{{ product.url }}" class="uw-featured-products__product-link">
+                      <div class="uw-featured-products__image">
+  
+                        {% if product.featured_image != blank %}
+                          {{
+                            product.featured_image
+                            | image_url: width: 800
+                            | image_tag:
+                              loading: 'lazy',
+                              widths: '250, 350, 500, 650, 800',
+                              sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
+                              class: 'uw-featured-products__img',
+                              alt: product.featured_image.alt
+                          }}
+                        {% else %}
+                          {{ 'product-1' | placeholder_svg_tag: 'uw-featured-products__placeholder' }}
+                        {% endif %}
+  
+                        {% if product.compare_at_price_max > product.price %}
+                          {% assign discount_amount = product.compare_at_price_max | minus: product.price %}
+                          {% assign discount_percentage = discount_amount | times: 100.0 | divided_by: product.compare_at_price_max | round %}
+  
+                          <span class="uw-featured-products__discount">
+                            {{ discount_percentage }}% OFF
+                          </span>
+                        {% endif %}
+                      </div>
+                    </a>
+  
+                    <div class="uw-featured-products__details">
+  
+                      {% if section.settings.show_category and product.type != blank %}
+                        <p class="uw-featured-products__category">
+                          {{ product.type | escape }}
+                        </p>
+                      {% endif %}
+  
+                      <h3 class="uw-featured-products__title">
+                        <a href="{{ product.url }}">
+                          {{ product.title | escape }}
+                        </a>
+                      </h3>
+  
+                      {% if section.settings.show_variant_images %}
+                        {% assign variant_image_count = 0 %}
+                        <div class="uw-featured-products__variants">
+                          {% for variant in product.variants %}
+                            {% if variant.featured_image != blank and variant_image_count < 4 %}
+                              <a
+                                href="{{ product.url }}?variant={{ variant.id }}"
+                                class="uw-featured-products__variant"
+                                aria-label="{{ variant.title | escape }}"
+                                title="{{ variant.title | escape }}"
+                              >
+                                {{
+                                  variant.featured_image
+                                  | image_url: width: 100
+                                  | image_tag:
+                                    loading: 'lazy',
+                                    width: 34,
+                                    height: 34,
+                                    alt: variant.title
+                                }}
+                              </a>
+                              {% assign variant_image_count = variant_image_count | plus: 1 %}
+                            {% endif %}
+                          {% endfor %}
+                        </div>
+                      {% endif %}
+  
+                      {% if section.settings.show_ratings %}
+                        <div class="uw-featured-products__rating">
+                          <div
+                            class="jdgm-widget jdgm-preview-badge"
+                            data-id="{{ product.id }}"
+                            data-auto-install="false"
+                          >
+                            {{ product.metafields.judgeme.badge }}
+                          </div>
+                        </div>
+                      {% endif %}
+  
+                      <div class="uw-featured-products__price">
+                        <span class="uw-featured-products__current-price">
+                          {{ product.price | money }}
+                        </span>
+  
+                        {% if product.compare_at_price_max > product.price %}
+                          <span class="uw-featured-products__compare-price">
+                            {{ product.compare_at_price_max | money }}
+                          </span>
+                        {% endif %}
+                      </div>
+  
+                      {% if section.settings.delivery_text != blank %}
+                        <p class="uw-featured-products__delivery">
+                          {{ section.settings.delivery_text | escape }}
+                        </p>
+                      {% endif %}
+  
+                    </div>
+                  </div>
+                {% endfor %}
+              </div>
+  
+              <button
+                type="button"
+                class="uw-featured-products__arrow uw-featured-products__next"
+                aria-label="Next products"
+              >
+                &rsaquo;
+              </button>
+            </div>
+  
+            <div class="uw-featured-products__dots" aria-label="Product slider pages"></div>
+  
+            {% if section.settings.show_view_all %}
+              <div class="uw-featured-products__view-all">
+                <a href="{{ current_collection.url }}">
+                  {{ section.settings.view_all_text | escape }}
+                </a>
+              </div>
+            {% endif %}
+  
+          {% else %}
+            <p class="uw-featured-products__empty">
+              No products found. Select a collection in the Theme Editor.
+            </p>
+          {% endif %}
+        </div>
+      {% endfor %}
+  
+    </div>
+  </section>
+  
+  <style>
+    #uw-featured-products-{{ section.id }} {
+      width: 100%;
+      padding: 50px 0;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 30px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__heading {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 30px;
+      font-weight: 600;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__subtitle {
+      margin: 0 0 25px;
+      text-align: center;
+      color: #777;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__tabs {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 30px;
+      margin-bottom: 28px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__tab {
+      padding: 8px 2px;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      color: #777;
+      font: inherit;
+      font-size: 15px;
+      cursor: pointer;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__tab.is-active {
+      color: #222;
+      border-bottom-color: #222;
+      font-weight: 600;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__panel[hidden] {
+      display: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__slider {
+      position: relative;
+      padding: 0 34px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__track {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: calc((100% - 54px) / 4);
+      gap: 18px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__track::-webkit-scrollbar {
+      display: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__card {
+      display: block;
+      min-width: 0;
+      scroll-snap-align: start;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__product-link {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__image {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: #f5f5f5;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__img,
+    #uw-featured-products-{{ section.id }} .uw-featured-products__placeholder {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.35s ease;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__card:hover .uw-featured-products__img {
+      transform: scale(1.04);
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__discount {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 1;
+      padding: 5px 9px;
+      background: #222;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__details {
+      padding-top: 12px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__category {
+      margin: 0 0 5px;
+      color: #888;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__title {
+      margin: 0 0 7px;
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 500;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__title a {
+      color: inherit;
+      text-decoration: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__variants {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      margin: 7px 0;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__variant {
+      display: block;
+      width: 34px;
+      height: 34px;
+      overflow: hidden;
+      border: 1px solid #ddd;
+      border-radius: 50%;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__variant img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__rating {
+      min-height: 20px;
+      margin: 6px 0;
+      font-size: 12px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__price {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 7px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__current-price {
+      font-size: 16px;
+      font-weight: 600;
+      color: #222;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__compare-price {
+      color: #888;
+      font-size: 13px;
+      text-decoration: line-through;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__delivery {
+      margin: 7px 0 0;
+      color: #777;
+      font-size: 12px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__arrow {
+      position: absolute;
+      top: 40%;
+      z-index: 2;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #ddd;
+      border-radius: 50%;
+      background: #fff;
+      color: #222;
+      font-size: 24px;
+      line-height: 20px;
+      cursor: pointer;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__prev {
+      left: 0;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__next {
+      right: 0;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__arrow:disabled {
+      opacity: 0.3;
+      cursor: default;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__dots {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin-top: 20px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #d5d5d5;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__dot.is-active {
+      width: 20px;
+      border-radius: 10px;
+      background: #222;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__dots[hidden] {
+      display: none;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__view-all {
+      margin-top: 22px;
+      text-align: center;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__view-all a {
+      display: inline-block;
+      color: #222;
+      font-size: 14px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  
+    #uw-featured-products-{{ section.id }} .uw-featured-products__empty {
+      padding: 25px 0;
+      text-align: center;
+      color: #777;
+    }
+  
+    @media (max-width: 989px) {
+      #uw-featured-products-{{ section.id }} .uw-featured-products__track {
+        grid-auto-columns: calc((100% - 36px) / 3);
+      }
+    }
+  
+    @media (max-width: 749px) {
+      #uw-featured-products-{{ section.id }} {
+        padding: 35px 0;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__container {
+        padding: 0 15px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__heading {
+        font-size: 23px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__subtitle {
+        font-size: 13px;
+        margin-bottom: 18px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__tabs {
+        gap: 18px;
+        margin-bottom: 20px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__tab {
+        font-size: 13px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__slider {
+        padding: 0;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__track {
+        grid-auto-columns: calc((100% - 12px) / 2);
+        gap: 12px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__arrow {
+        display: none;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__title {
+        font-size: 14px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__current-price {
+        font-size: 14px;
+      }
+  
+      #uw-featured-products-{{ section.id }} .uw-featured-products__compare-price {
+        font-size: 12px;
+      }
+    }
+  </style>
+  
+  <script>
+    (() => {
+      const root = document.getElementById('uw-featured-products-{{ section.id }}');
+  
+      if (!root || root.dataset.initialized === 'true') return;
+      root.dataset.initialized = 'true';
+  
+      const tabs = root.querySelectorAll('.uw-featured-products__tab');
+      const panels = root.querySelectorAll('.uw-featured-products__panel');
+  
+      const activateTab = (tab) => {
+        const selectedKey = tab.dataset.tab;
+  
+        tabs.forEach((item) => {
+          const isActive = item === tab;
+          item.classList.toggle('is-active', isActive);
+          item.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
+  
+        panels.forEach((panel) => {
+          const isActive = panel.dataset.panel === selectedKey;
+          panel.hidden = !isActive;
+          panel.classList.toggle('is-active', isActive);
+  
+          if (isActive && typeof panel._uwUpdateLayout === 'function') {
+            panel._uwUpdateLayout();
+          }
+        });
+      };
+  
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => activateTab(tab));
+      });
+  
+      panels.forEach((panel) => {
+        const track = panel.querySelector('.uw-featured-products__track');
+        const prev = panel.querySelector('.uw-featured-products__prev');
+        const next = panel.querySelector('.uw-featured-products__next');
+        const dots = panel.querySelector('.uw-featured-products__dots');
+  
+        if (!track || !prev || !next || !dots) return;
+  
+        let pageTargets = [];
+  
+        const updateArrows = () => {
+          const maxScroll = track.scrollWidth - track.clientWidth;
+          prev.disabled = track.scrollLeft <= 2;
+          next.disabled = maxScroll <= 2 || track.scrollLeft >= maxScroll - 2;
+        };
+  
+        const updateActiveDot = () => {
+          if (!pageTargets.length) return;
+  
+          let activeIndex = 0;
+          let closestDistance = Infinity;
+  
+          pageTargets.forEach((target, index) => {
+            const distance = Math.abs(track.scrollLeft - target);
+  
+            if (distance < closestDistance) {
+              closestDistance = distance;
+              activeIndex = index;
+            }
+          });
+  
+          dots.querySelectorAll('.uw-featured-products__dot').forEach((dot, index) => {
+            dot.classList.toggle('is-active', index === activeIndex);
+            dot.setAttribute('aria-current', index === activeIndex ? 'true' : 'false');
+          });
+        };
+  
+        const updateDots = () => {
+          const maxScroll = track.scrollWidth - track.clientWidth;
+  
+          if (maxScroll <= 2) {
+            dots.innerHTML = '';
+            dots.hidden = true;
+            pageTargets = [];
+            return;
+          }
+  
+          dots.hidden = false;
+  
+          const pageCount = Math.ceil(track.scrollWidth / track.clientWidth);
+  
+          pageTargets = Array.from({ length: pageCount }, (_, index) =>
+            Math.min(index * track.clientWidth, maxScroll)
+          );
+  
+          dots.innerHTML = '';
+  
+          pageTargets.forEach((target, index) => {
+            const dot = document.createElement('button');
+            dot.type = 'button';
+            dot.className = 'uw-featured-products__dot';
+            dot.setAttribute('aria-label', `Go to product page ${index + 1}`);
+  
+            dot.addEventListener('click', () => {
+              track.scrollTo({ left: target, behavior: 'smooth' });
+            });
+  
+            dots.appendChild(dot);
+          });
+  
+          updateActiveDot();
+        };
+  
+        const updateLayout = () => {
+          updateArrows();
+          updateDots();
+        };
+        panel._uwUpdateLayout = updateLayout;
+        prev.addEventListener('click', () => {
+          track.scrollBy({ left: -track.clientWidth * 0.8, behavior: 'smooth' });
+        });
+  
+        next.addEventListener('click', () => {
+          track.scrollBy({ left: track.clientWidth * 0.8, behavior: 'smooth' });
+        });
+  
+        track.addEventListener('scroll', () => {
+          updateArrows();
+          updateActiveDot();
+        }, { passive: true });
+  
+        window.addEventListener('resize', updateLayout);
+  
+        updateLayout();
+      });
+    })();
+  </script>
+  
+  {% schema %}
+  {
+    "name": "Featured Products",
+    "settings": [
+      {
+        "type": "text",
+        "id": "heading",
+        "label": "Heading",
+        "default": "Our Featured Furniture"
+      },
+      {
+        "type": "text",
+        "id": "subtitle",
+        "label": "Subtitle",
+        "default": "Discover our latest designs and customer favourites"
+      },
+      {
+        "type": "header",
+        "content": "Tab labels"
+      },
+      {
+        "type": "text",
+        "id": "new_arrivals_label",
+        "label": "New Arrivals tab",
+        "default": "New Arrivals"
+      },
+      {
+        "type": "text",
+        "id": "best_sellers_label",
+        "label": "Best Sellers tab",
+        "default": "Best Sellers"
+      },
+      {
+        "type": "text",
+        "id": "clearance_label",
+        "label": "Clearance tab",
+        "default": "Clearance"
+      },
+      {
+        "type": "header",
+        "content": "Product collections"
+      },
+      {
+        "type": "collection",
+        "id": "new_arrivals_collection",
+        "label": "New Arrivals collection"
+      },
+      {
+        "type": "collection",
+        "id": "best_sellers_collection",
+        "label": "Best Sellers collection"
+      },
+      {
+        "type": "collection",
+        "id": "clearance_collection",
+        "label": "Clearance collection"
+      },
+      {
+        "type": "range",
+        "id": "products_to_show",
+        "label": "Products to show",
+        "min": 4,
+        "max": 16,
+        "step": 4,
+        "default": 8
+      },
+      {
+        "type": "header",
+        "content": "Product card options"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_category",
+        "label": "Show product category",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_variant_images",
+        "label": "Show variant image thumbnails",
+        "default": true
+      },
+      {
+        "type": "checkbox",
+        "id": "show_ratings",
+        "label": "Show Judge.me ratings",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "delivery_text",
+        "label": "Delivery text"
+      },
+      {
+        "type": "header",
+        "content": "View all link"
+      },
+      {
+        "type": "checkbox",
+        "id": "show_view_all",
+        "label": "Show View All link",
+        "default": true
+      },
+      {
+        "type": "text",
+        "id": "view_all_text",
+        "label": "View All link text",
+        "default": "View All Products"
+      }
+    ],
+    "presets": [
+      {
+        "name": "Featured Products"
+      }
+    ]
+  }
+  {% endschema %}
+  
