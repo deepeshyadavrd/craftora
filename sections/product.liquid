@@ -31,28 +31,63 @@
 {% assign size_option_index = size_option.position | minus: 1 %}
 {% assign storage_option_index = storage_option.position | minus: 1 %}
 
-<section id="uw-product-{{ section.id }}" class="uw-product">
+<section id="uw-product-{{ section.id }}" class="uw-product full-width">
   <div class="uw-product__layout">
 
-    <div class="uw-product__gallery">
-      {% for image in product.images %}
-        <div
-          class="uw-product__image"
-          data-image-id="{{ image.id }}"
-        >
-          <img
-            src="{{ image | image_url: width: 1200 }}"
-            alt="{{ image.alt | default: product.title | escape }}"
-            width="{{ image.width }}"
-            height="{{ image.height }}"
-            loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+    <div class="uw-product__gallery" data-product-gallery>
+      <div class="uw-product__main-image">
+        {% for image in product.images %}
+          <div
+            class="uw-product__image{% if forloop.first %} is-active{% endif %}"
+            data-image-id="{{ image.id }}"
+            data-image-alt="{{ image.alt | downcase | escape }}"
           >
-        </div>
-      {% endfor %}
+            <img
+              src="{{ image | image_url: width: 1400 }}"
+              alt="{{ image.alt | default: product.title | escape }}"
+              width="{{ image.width }}"
+              height="{{ image.height }}"
+              loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+            >
+          </div>
+        {% endfor %}
+      </div>
+    
+      <button type="button" class="uw-product__gallery-arrow uw-product__gallery-prev" aria-label="Previous image">
+        &#8592;
+      </button>
+    
+      <button type="button" class="uw-product__gallery-arrow uw-product__gallery-next" aria-label="Next image">
+        &#8594;
+      </button>
+    
+      <div class="uw-product__gallery-counter" aria-live="polite">
+        <span data-gallery-current>1</span> /
+        <span data-gallery-total>{{ product.images.size }}</span>
+      </div>
+    
+      <div class="uw-product__thumbnails" data-gallery-thumbnails>
+        {% for image in product.images %}
+          <button
+            type="button"
+            class="uw-product__thumbnail{% if forloop.first %} is-active{% endif %}"
+            data-thumbnail-index="{{ forloop.index0 }}"
+            aria-label="View image {{ forloop.index }}"
+          >
+            <img
+              src="{{ image | image_url: width: 180 }}"
+              alt="{{ image.alt | default: product.title | escape }}"
+              width="90"
+              height="90"
+              loading="lazy"
+            >
+          </button>
+        {% endfor %}
+      </div>
     </div>
 
     <div class="uw-product__details">
-      <h1>{{ product.title }}</h1>
+      <h1 data-dynamic-product-title>{{ product.title }}</h1>
 
       <div class="uw-product__price" data-product-price>
         {{ current_variant.price | money }}
@@ -74,7 +109,7 @@
         >
 
         {% if wood_option != blank %}
-          <fieldset class="uw-product__option" data-option-position="{{ wood_option.position }}">
+          <fieldset class="uw-product__option" data-option-position="{{ wood_option.position }}" data-option-name="wood-type">
             <legend>Wood Type <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in wood_option.values %}
@@ -135,7 +170,7 @@
         </fieldset>
 
         {% if size_option != blank %}
-          <fieldset class="uw-product__option" data-option-position="{{ size_option.position }}">
+          <fieldset class="uw-product__option" data-option-position="{{ size_option.position }}" data-option-name="bed-size">
             <legend>Bed Size <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in size_option.values %}
@@ -153,7 +188,7 @@
         {% endif %}
 
         {% if storage_option != blank %}
-          <fieldset class="uw-product__option" data-option-position="{{ storage_option.position }}">
+          <fieldset class="uw-product__option" data-option-position="{{ storage_option.position }}" data-option-name="storage-type">
             <legend>Storage Type <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in storage_option.values %}
@@ -172,20 +207,14 @@
 
         <div class="uw-product__quantity">
           <label for="uw-quantity-{{ section.id }}">Quantity</label>
-          <input
-            id="uw-quantity-{{ section.id }}"
-            type="number"
+          <input id="uw-quantity-{{ section.id }}" type="number"
             name="quantity"
             min="1"
             value="1"
           >
         </div>
 
-        <button
-          type="submit"
-          name="add"
-          class="uw-product__add"
-          data-add-button
+        <button type="submit" name="add" class="uw-product__add" data-add-button
           {% unless current_variant.available %}disabled{% endunless %}
         >
           {% if current_variant.available %}
@@ -206,8 +235,7 @@
   </script>
 
   <script>
-    (() => {
-      const root = document.getElementById('uw-product-{{ section.id }}');
+    function initializeUrbanwoodProduct(root) {
       if (!root || root.dataset.initialized === 'true') return;
       root.dataset.initialized = 'true';
 
@@ -226,6 +254,35 @@
       const moneyFormat = {{ shop.money_format | json }};
 
       const selected = {};
+      const productTitle = root.querySelector('[data-dynamic-product-title]');
+const baseProductTitle = {{ product.title | json }};
+
+function updateProductTitle() {
+  const getOptionValue = name => {
+    const group = optionGroups.find(
+      item => item.dataset.optionName === name
+    );
+
+    return group
+      ? selected[Number(group.dataset.optionPosition)] || ''
+      : '';
+  };
+
+  const wood = getOptionValue('wood-type');
+  const size = getOptionValue('bed-size');
+  const storage = getOptionValue('storage-type');
+  const finish = finishInput.value || ' ';
+
+  const parts = [
+    baseProductTitle,
+    wood ? wood + ' Wood' : '',
+    finish ? finish + ' Finish' : '',
+    size ? size + ' Size' : '',
+    storage
+  ].filter(Boolean);
+
+  productTitle.textContent = parts.join(' - ');
+}
 
       function getSelectedVariant() {
         return variants.find(variant => {
@@ -246,22 +303,61 @@
           .replace(/\{\{\s*amount_with_comma_separator\s*\}\}/g, formatted.replace(/,/g, 'X').replace(/\./g, ',').replace(/X/g, '.'));
       }
 
+      const galleryImages = Array.from(
+        root.querySelectorAll('.uw-product__image')
+      );
+      
+      const galleryThumbnails = Array.from(
+        root.querySelectorAll('.uw-product__thumbnail')
+      );
+      
+      let currentGalleryIndex = 0;
+      
+      function showGalleryImage(index) {
+        if (!galleryImages.length) return;
+      
+        currentGalleryIndex =
+          (index + galleryImages.length) % galleryImages.length;
+      
+        galleryImages.forEach((image, i) => {
+          image.classList.toggle('is-active', i === currentGalleryIndex);
+        });
+      
+        galleryThumbnails.forEach((thumbnail, i) => {
+          thumbnail.classList.toggle('is-active', i === currentGalleryIndex);
+        });
+      
+        const currentCounter = root.querySelector('[data-gallery-current]');
+      
+        if (currentCounter) {
+          currentCounter.textContent = currentGalleryIndex + 1;
+        }
+      }
+      
       function updateGallery(variant) {
-        if (!variant.featured_image || !variant.featured_image.id) return;
+        if (!variant || !variant.featured_image) return;
       
         const imageId = String(variant.featured_image.id);
       
-        root.querySelectorAll('.uw-product__image').forEach(image => {
-          image.classList.toggle(
-            'is-variant-image',
-            image.dataset.imageId === imageId
-          );
-        });
+        const matchingIndex = galleryImages.findIndex(
+          image => image.dataset.imageId === imageId
+        );
+      
+        if (matchingIndex !== -1) {
+          showGalleryImage(matchingIndex);
+        }
       }
 
       function updateAvailability() {
         optionGroups.forEach(group => {
           const position = Number(group.dataset.optionPosition);
+          const selectedLabel = group.querySelector('[data-selected-value]');
+
+if (selectedLabel) {
+  selectedLabel.textContent = selected[position]
+    ? ' - ' + selected[position]
+    : '';
+}
 
           group.querySelectorAll('[data-option-value]').forEach(button => {
             const candidate = button.dataset.optionValue;
@@ -291,10 +387,7 @@
       }
 
       function updateSwatches() {
-        const woodGroup = optionGroups.find(group => {
-          const legend = group.querySelector('legend');
-          return legend && legend.textContent.trim().toLowerCase() === 'wood type';
-        });
+        const woodGroup = root.querySelector('[data-option-name="wood-type"]');
 
         const selectedWood = woodGroup
           ? selected[Number(woodGroup.dataset.optionPosition)]
@@ -335,6 +428,7 @@
 
         updateAvailability();
         updateSwatches();
+        updateProductTitle();
 
         if (!variant) {
           variantInput.value = '';
@@ -363,63 +457,166 @@
         window.history.replaceState({}, '', url);
       }
 
-      optionGroups.forEach(group => {
-        const position = Number(group.dataset.optionPosition);
-        const selectedLabel = group.querySelector('[data-selected-value]');
+      // Preferred default options
+const preferredOptions = {
+  'wood-type': 'Mango',
+  'bed-size': 'Queen',
+  'storage-type': 'Without Storage'
+};
 
-        if (selectedLabel) {
-          selectedLabel.textContent = selected[position]
-            ? '— ' + selected[position]
-            : '';
-        }
-        const initial = group.querySelector('[aria-pressed="true"]');
-        selected[position] = initial
-          ? initial.dataset.optionValue
-          : variants.find(variant => variant.available)?.options[position - 1];
-        
-        group.querySelectorAll('[data-option-value]').forEach(button => {
-          button.addEventListener('click', () => {
-            if (button.disabled) return;
-            selected[position] = button.dataset.optionValue;
-            updateVariant();
-          });
-        });
-      });
+// Find the preferred available variant
+const preferredVariant = variants.find(variant => {
+  if (!variant.available) return false;
 
-      swatches.forEach(swatch => {
-        swatch.addEventListener('click', () => {
-          if (swatch.hidden) return;
+  return optionGroups.every(group => {
+    const position = Number(group.dataset.optionPosition);
+    const name = group.dataset.optionName;
+    const preferredValue = preferredOptions[name];
 
-          finishInput.value = swatch.dataset.finish;
-          finishLabel.textContent = '— ' + swatch.dataset.finish;
-          updateSwatches();
-        });
-      });
+    return !preferredValue ||
+      variant.options[position - 1].toLowerCase() === preferredValue.toLowerCase();
+  });
+});
 
-      const initialVariant = variants.find(variant =>
-        variant.id === Number(variantInput.value)
-      );
+// Fallback to the current or first available variant
+const initialVariant =
+  preferredVariant ||
+  variants.find(variant => variant.id === Number(variantInput.value)) ||
+  variants.find(variant => variant.available);
 
-      if (initialVariant) {
-        initialVariant.options.forEach((value, index) => {
-          if (selected[index + 1] === undefined) {
-            selected[index + 1] = value;
-          }
-        });
-      }
+if (initialVariant) {
+  optionGroups.forEach(group => {
+    const position = Number(group.dataset.optionPosition);
+    selected[position] = initialVariant.options[position - 1];
+  });
+}
 
+// Set default finish
+const defaultFinish = swatches.find(swatch =>
+  swatch.dataset.finishWood.toLowerCase() === 'mango' &&
+  swatch.dataset.finish.toLowerCase() === 'natural'
+);
+
+if (defaultFinish) {
+  finishInput.value = defaultFinish.dataset.finish;
+  finishLabel.textContent = ' - ' + defaultFinish.dataset.finish;
+}
+
+// Option selection events
+optionGroups.forEach(group => {
+  const position = Number(group.dataset.optionPosition);
+
+  group.querySelectorAll('[data-option-value]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (button.disabled) return;
+
+      selected[position] = button.dataset.optionValue;
       updateVariant();
-    })();
+    });
+  });
+});
+
+// Finish selection events
+swatches.forEach(swatch => {
+  swatch.addEventListener('click', () => {
+    if (swatch.hidden) return;
+
+    finishInput.value = swatch.dataset.finish;
+    finishLabel.textContent = ' - ' + swatch.dataset.finish;
+
+    updateSwatches();
+    updateProductTitle();
+  });
+});
+// Gallery thumbnail navigation
+galleryThumbnails.forEach((thumbnail, index) => {
+  thumbnail.addEventListener('click', () => {
+    showGalleryImage(index);
+  });
+});
+
+// Previous and next arrows
+const previousArrow = root.querySelector('.uw-product__gallery-prev');
+const nextArrow = root.querySelector('.uw-product__gallery-next');
+
+if (previousArrow) {
+  previousArrow.addEventListener('click', () => {
+    showGalleryImage(currentGalleryIndex - 1);
+  });
+}
+
+if (nextArrow) {
+  nextArrow.addEventListener('click', () => {
+    showGalleryImage(currentGalleryIndex + 1);
+  });
+}
+
+// Mobile swipe navigation
+const mainGallery = root.querySelector('.uw-product__main-image');
+
+if (mainGallery) {
+  let touchStartX = 0;
+
+  mainGallery.addEventListener('touchstart', event => {
+    touchStartX = event.changedTouches[0].screenX;
+  }, { passive: true });
+
+  mainGallery.addEventListener('touchend', event => {
+    const touchEndX = event.changedTouches[0].screenX;
+    const difference = touchEndX - touchStartX;
+
+    if (Math.abs(difference) < 50) return;
+
+    if (difference < 0) {
+      showGalleryImage(currentGalleryIndex + 1);
+    } else {
+      showGalleryImage(currentGalleryIndex - 1);
+    }
+  }, { passive: true });
+}
+
+// Set the initial gallery image
+showGalleryImage(0);
+
+updateVariant();
+}
+
+const productSectionId = 'uw-product-{{ section.id }}';
+
+// Initialize the current product section
+initializeUrbanwoodProduct(
+  document.getElementById(productSectionId)
+);
+
+// Watch for Shopify CLI hot-reloaded section replacements
+let observedProductRoot = document.getElementById(productSectionId);
+
+const productObserver = new MutationObserver(() => {
+  const currentRoot = document.getElementById(productSectionId);
+
+  if (currentRoot && currentRoot !== observedProductRoot) {
+    
+    observedProductRoot = currentRoot;
+    initializeUrbanwoodProduct(currentRoot);
+  }
+});
+
+productObserver.observe(document.body, {
+  childList: true,
+  subtree: true
+});
+
   </script>
 
   <style>
+
     #uw-product-{{ section.id }} {
       width: 100%;
       padding: 40px 30px;
     }
 
     #uw-product-{{ section.id }} .uw-product__layout {
-      max-width: 1440px;
+      {% comment %} max-width: 1440px; {% endcomment %}
       margin: 0 auto;
       display: grid;
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
@@ -427,26 +624,94 @@
     }
 
     #uw-product-{{ section.id }} .uw-product__gallery {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      align-content: start;
+      position: relative;
+      min-width: 0;
+    }
+    #uw-product-{{ section.id }} .uw-product__main-image {
+      position: relative;
+      overflow: hidden;
+      background: #f7f6f3;
+      touch-action: pan-y;
     }
 
     #uw-product-{{ section.id }} .uw-product__image {
-      overflow: hidden;
-      background: #f7f6f3;
+      display: none;
+      width: 100%;
     }
-
+    
+    #uw-product-{{ section.id }} .uw-product__image.is-active {
+      display: block;
+    }
+    
     #uw-product-{{ section.id }} .uw-product__image img {
       display: block;
       width: 100%;
       height: auto;
     }
+    #uw-product-{{ section.id }} .uw-product__gallery-arrow {
+      position: absolute;
+      top: 40%;
+      z-index: 2;
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 50%;
+      background: #fff;
+      color: #222;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__gallery-prev {
+      left: 12px;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__gallery-next {
+      right: 12px;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__gallery-counter {
+      position: absolute;
+      right: 12px;
+      bottom: 95px;
+      z-index: 2;
+      padding: 5px 10px;
+      border-radius: 20px;
+      background: rgba(0, 0, 0, 0.6);
+      color: #fff;
+      font-size: 12px;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__thumbnails {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__thumbnail {
+      flex: 0 0 76px;
+      padding: 2px;
+      border: 1px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__thumbnail.is-active {
+      border: 2px solid #222;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__thumbnail img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
 
     #uw-product-{{ section.id }} .uw-product__details h1 {
       margin: 0 0 12px;
-      font-size: 30px;
+      font-size: 26px;
       line-height: 1.25;
     }
 
@@ -582,7 +847,7 @@
       margin-top: 12px;
     }
 
-    @media (max-width: 749px) {
+    @media (max-width: 768px) {
       #uw-product-{{ section.id }} {
         padding: 25px 15px;
       }
@@ -599,6 +864,10 @@
       #uw-product-{{ section.id }} .uw-product__price {
         font-size: 21px;
       }
+
+      #uw-product-{{ section.id }} .uw-product__gallery-arrow {
+  display: none;
+}
     }
   </style>
 </section>
