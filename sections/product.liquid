@@ -21,15 +21,16 @@
   {% assign option_name = option.name | downcase %}
   {% if option_name == 'wood type' %}
     {% assign wood_option = option %}
-  {% elsif option_name == 'bed size' %}
+  {% elsif option_name == 'bedding size' %}
     {% assign size_option = option %}
-  {% elsif option_name == 'storage type' %}
+  {% elsif option_name == 'bed storage type' %}
     {% assign storage_option = option %}
   {% endif %}
 {% endfor %}
 {% assign wood_option_index = wood_option.position | minus: 1 %}
 {% assign size_option_index = size_option.position | minus: 1 %}
 {% assign storage_option_index = storage_option.position | minus: 1 %}
+
 <section id="uw-product-{{ section.id }}" class="uw-product">
   <div class="uw-product__layout">
 
@@ -74,7 +75,7 @@
 
         {% if wood_option != blank %}
           <fieldset class="uw-product__option" data-option-position="{{ wood_option.position }}">
-            <legend>Wood Type</legend>
+            <legend>Wood Type <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in wood_option.values %}
                 <button
@@ -135,7 +136,7 @@
 
         {% if size_option != blank %}
           <fieldset class="uw-product__option" data-option-position="{{ size_option.position }}">
-            <legend>Bed Size</legend>
+            <legend>Bed Size <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in size_option.values %}
                 <button
@@ -153,7 +154,7 @@
 
         {% if storage_option != blank %}
           <fieldset class="uw-product__option" data-option-position="{{ storage_option.position }}">
-            <legend>Storage Type</legend>
+            <legend>Storage Type <span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in storage_option.values %}
                 <button
@@ -247,26 +248,15 @@
 
       function updateGallery(variant) {
         if (!variant.featured_image || !variant.featured_image.id) return;
-
+      
         const imageId = String(variant.featured_image.id);
-
+      
         root.querySelectorAll('.uw-product__image').forEach(image => {
           image.classList.toggle(
             'is-variant-image',
             image.dataset.imageId === imageId
           );
         });
-
-        const selectedImage = root.querySelector(
-          '.uw-product__image[data-image-id="' + imageId + '"]'
-        );
-
-        if (selectedImage) {
-          selectedImage.scrollIntoView({
-            behavior: 'smooth',
-            block: 'nearest'
-          });
-        }
       }
 
       function updateAvailability() {
@@ -375,7 +365,13 @@
 
       optionGroups.forEach(group => {
         const position = Number(group.dataset.optionPosition);
+        const selectedLabel = group.querySelector('[data-selected-value]');
 
+        if (selectedLabel) {
+          selectedLabel.textContent = selected[position]
+            ? '— ' + selected[position]
+            : '';
+        }
         const initial = group.querySelector('[aria-pressed="true"]');
         selected[position] = initial
           ? initial.dataset.optionValue

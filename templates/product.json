@@ -11,6 +11,37 @@
   "sections": {
     "main": {
       "type": "product",
+      "blocks": {
+        "finish_swatch_G8Rgjt": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Mango",
+            "finish_name": "Natural",
+            "swatch_image": "shopify://shop_images/mango-natural.jpg"
+          }
+        },
+        "finish_swatch_Q7nWxM": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Sheesham",
+            "finish_name": "Natural",
+            "swatch_image": "shopify://shop_images/sheesham-natural.jpg"
+          }
+        },
+        "finish_swatch_NMi6Ma": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Sheesham",
+            "finish_name": "Honey",
+            "swatch_image": "shopify://shop_images/sheesham-honey.jpg"
+          }
+        }
+      },
+      "block_order": [
+        "finish_swatch_G8Rgjt",
+        "finish_swatch_Q7nWxM",
+        "finish_swatch_NMi6Ma"
+      ],
       "settings": {}
     },
     "17973152386440e369": {
