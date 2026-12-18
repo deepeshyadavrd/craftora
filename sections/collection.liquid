@@ -10,22 +10,28 @@
 <div class="collection-products">
   {% paginate collection.products by 20 %}
     {% for product in collection.products %}
+      {% assign default_variant = product.variants | where: 'available', true | sort: 'price' | first %}
+    
+      {% if default_variant != blank %}
+        {% assign default_variant_url = product.url | append: '?variant=' | append: default_variant.id %}
+        {% assign card_image = default_variant.featured_image | default: product.featured_image %}
       <div class="collection-product">
-        {% if product.featured_image %}
+        {% if card_image != blank %}
           {% render 'image',
             class: 'collection-product__image',
-            image: product.featured_image,
-            url: product.url,
+            image: card_image,
+            url: default_variant_url,
             width: 400,
             height: 400,
             crop: 'center'
           %}
         {% endif %}
         <div class="collection-product__content">
-          <p>{{ product.title | escape | link_to: product.url }}</p>
-          <p>{{ product.price | money }}</p>
+          <p>{{ product.title | escape | link_to: default_variant_url }}</p>
+          <p>{{ default_variant.price | money }}</p>
         </div>
       </div>
+    {% endif %}
     {% endfor %}
 
     {{ paginate | default_pagination }}

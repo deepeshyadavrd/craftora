@@ -12,6 +12,30 @@
     "main": {
       "type": "product",
       "blocks": {
+        "finish_swatch_nLRDjr": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Mango",
+            "finish_name": "Brown",
+            "swatch_image": "shopify://shop_images/mango-brown.jpg"
+          }
+        },
+        "finish_swatch_Atgg6m": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Sheesham",
+            "finish_name": "Walnut",
+            "swatch_image": "shopify://shop_images/sheesham-walnut.jpg"
+          }
+        },
+        "finish_swatch_tQhAxL": {
+          "type": "finish_swatch",
+          "settings": {
+            "wood_type": "Sheesham",
+            "finish_name": "Teak",
+            "swatch_image": "shopify://shop_images/sheesham-teak.jpg"
+          }
+        },
         "finish_swatch_G8Rgjt": {
           "type": "finish_swatch",
           "settings": {
@@ -38,6 +62,9 @@
         }
       },
       "block_order": [
+        "finish_swatch_nLRDjr",
+        "finish_swatch_Atgg6m",
+        "finish_swatch_tQhAxL",
         "finish_swatch_G8Rgjt",
         "finish_swatch_Q7nWxM",
         "finish_swatch_NMi6Ma"

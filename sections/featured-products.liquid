@@ -106,29 +106,37 @@
   
               <div class="uw-featured-products__track">
                 {% for product in current_collection.products limit: section.settings.products_to_show %}
+                  {% assign default_variant = product.variants | where: 'available', true | sort: 'price' | first %}
+
+                  {% if default_variant == blank %}
+                    {% assign default_variant = product.variants.first %}
+                  {% endif %}
+
+                  {% assign default_variant_url = product.url | append: '?variant=' | append: default_variant.id %}
+                  {% assign card_image = default_variant.featured_image | default: product.featured_image %}
                   <div class="uw-featured-products__card">
   
-                    <a href="{{ product.url }}" class="uw-featured-products__product-link">
+                    <a href="{{ default_variant_url }}" class="uw-featured-products__product-link">
                       <div class="uw-featured-products__image">
   
-                        {% if product.featured_image != blank %}
+                        {% if card_image != blank %}
                           {{
-                            product.featured_image
+                            card_image
                             | image_url: width: 800
                             | image_tag:
                               loading: 'lazy',
                               widths: '250, 350, 500, 650, 800',
                               sizes: '(max-width: 749px) 50vw, (max-width: 989px) 33vw, 25vw',
                               class: 'uw-featured-products__img',
-                              alt: product.featured_image.alt
+                              alt: card_image.alt
                           }}
                         {% else %}
                           {{ 'product-1' | placeholder_svg_tag: 'uw-featured-products__placeholder' }}
                         {% endif %}
   
-                        {% if product.compare_at_price_max > product.price %}
-                          {% assign discount_amount = product.compare_at_price_max | minus: product.price %}
-                          {% assign discount_percentage = discount_amount | times: 100.0 | divided_by: product.compare_at_price_max | round %}
+                        {% if default_variant.compare_at_price > default_variant.price %}
+                          {% assign discount_amount = default_variant.compare_at_price | minus: default_variant.price %}
+                          {% assign discount_percentage = discount_amount | times: 100.0 | divided_by: default_variant.compare_at_price | round %}
   
                           <span class="uw-featured-products__discount">
                             {{ discount_percentage }}% OFF
@@ -146,7 +154,7 @@
                       {% endif %}
   
                       <h3 class="uw-featured-products__title">
-                        <a href="{{ product.url }}">
+                        <a href="{{ default_variant_url }}">
                           {{ product.title | escape }}
                         </a>
                       </h3>
@@ -192,12 +200,12 @@
   
                       <div class="uw-featured-products__price">
                         <span class="uw-featured-products__current-price">
-                          {{ product.price | money }}
+                          {{ default_variant.price | money }}
                         </span>
   
                         {% if product.compare_at_price_max > product.price %}
                           <span class="uw-featured-products__compare-price">
-                            {{ product.compare_at_price_max | money }}
+                            {{ default_variant.compare_at_price | money }}
                           </span>
                         {% endif %}
                       </div>

@@ -8,7 +8,7 @@
 
 {% comment %}
   Urbanwood custom product section
-  Native variants: Wood Type, Bed Size, Storage Type
+  Native variants: wood & finish, Bed Size, Storage Type
   Finish: cart line-item property
 {% endcomment %}
 
@@ -18,8 +18,8 @@
 {% assign storage_option = blank %}
 
 {% for option in product.options_with_values %}
-  {% assign option_name = option.name | downcase %}
-  {% if option_name == 'wood type' %}
+  {% assign option_name = option.name | strip |downcase %}
+  {% if option_name == 'wood & finish' or option_name == 'wood finish' %}
     {% assign wood_option = option %}
   {% elsif option_name == 'bedding size' %}
     {% assign size_option = option %}
@@ -109,8 +109,8 @@
         >
 
         {% if wood_option != blank %}
-          <fieldset class="uw-product__option" data-option-position="{{ wood_option.position }}" data-option-name="wood-type">
-            <legend>Wood Type <span data-selected-value></span></legend>
+          <fieldset hidden class="uw-product__option" data-option-position="{{ wood_option.position }}" data-option-name="wood-finish">
+            <legend>Wood &amp; Finish<span data-selected-value></span></legend>
             <div class="uw-product__choices">
               {% for value in wood_option.values %}
                 <button
@@ -128,45 +128,53 @@
 
         <fieldset class="uw-product__option uw-product__finish">
           <legend>
-            Finish
+            Wood &amp; Finish
             <span data-finish-label></span>
           </legend>
 
           <div class="uw-product__swatches">
             {% for block in section.blocks %}
-              <button
-                type="button"
-                class="uw-product__swatch"
-                data-finish="{{ block.settings.finish_name | escape }}"
-                data-finish-wood="{{ block.settings.wood_type | escape }}"
-                aria-label="{{ block.settings.finish_name | escape }}"
-                aria-pressed="false"
-                {{ block.shopify_attributes }}
-              >
-                {% if block.settings.swatch_image != blank %}
-                  <img
-                    src="{{ block.settings.swatch_image | image_url: width: 120 }}"
-                    alt="{{ block.settings.finish_name | escape }}"
-                    width="60"
-                    height="60"
-                    loading="lazy"
-                  >
-                {% else %}
-                  <span class="uw-product__swatch-placeholder">
-                    {{ block.settings.finish_name | slice: 0, 1 }}
-                  </span>
-                {% endif %}
-                <span>{{ block.settings.finish_name }}</span>
-              </button>
+              {% assign block_variant_value = block.settings.wood_type
+                | append: ' - '
+                | append: block.settings.finish_name
+              %}
+            
+              {% if wood_option.values contains block_variant_value %}
+                <button
+                  type="button"
+                  class="uw-product__swatch"
+                  data-finish="{{ block.settings.finish_name | escape }}"
+                  data-variant-value="{{ block_variant_value | escape }}"
+                  data-finish-wood="{{ block.settings.wood_type | escape }}"
+                  aria-label="{{ block.settings.finish_name | escape }}"
+                  aria-pressed="false"
+                  {{ block.shopify_attributes }}
+                >
+                  {% if block.settings.swatch_image != blank %}
+                    <img
+                      src="{{ block.settings.swatch_image | image_url: width: 120 }}"
+                      alt="{{ block.settings.finish_name | escape }}"
+                      width="60"
+                      height="60"
+                      loading="lazy"
+                    >
+                  {% else %}
+                    <span class="uw-product__swatch-placeholder">
+                      {{ block.settings.finish_name | slice: 0, 1 }}
+                    </span>
+                  {% endif %}
+                  <span>{{ block.settings.wood_type | escape }}  {{ block.settings.finish_name }}</span>
+                </button>
+              {% endif %}
             {% endfor %}
           </div>
 
-          <input
+          {% comment %} <input
             type="hidden"
             name="properties[Finish]"
             value=""
             data-finish-input
-          >
+          > {% endcomment %}
         </fieldset>
 
         {% if size_option != blank %}
@@ -247,9 +255,25 @@
       const variantInput = root.querySelector('[data-variant-id]');
       const priceElement = root.querySelector('[data-product-price]');
       const addButton = root.querySelector('[data-add-button]');
-      const finishInput = root.querySelector('[data-finish-input]');
+      {% comment %} const finishInput = root.querySelector('[data-finish-input]'); {% endcomment %}
       const finishLabel = root.querySelector('[data-finish-label]');
       const swatches = [...root.querySelectorAll('[data-finish]')];
+
+      const woodFinishGroup = root.querySelector(
+        '[data-option-name="wood-finish"]'
+      );
+      if (woodFinishGroup) {
+      const availableFinishes = new Set(
+        [...woodFinishGroup.querySelectorAll('[data-option-value]')]
+          .map(button => button.dataset.optionValue.trim())
+      );
+      
+      swatches.forEach(swatch => {
+        swatch.hidden = !availableFinishes.has(
+          swatch.dataset.variantValue.trim()
+        );
+      });
+    }
 
       const moneyFormat = {{ shop.money_format | json }};
 
@@ -268,10 +292,10 @@ function updateProductTitle() {
       : '';
   };
 
-  const wood = getOptionValue('wood-type');
-  const size = getOptionValue('bed-size');
-  const storage = getOptionValue('storage-type');
-  const finish = finishInput.value || ' ';
+  const woodFinish = getOptionValue('wood-finish');
+const [wood, finish] = woodFinish.split(' - ');
+const size = getOptionValue('bed-size');
+const storage = getOptionValue('storage-type');
 
   const parts = [
     baseProductTitle,
@@ -387,40 +411,30 @@ if (selectedLabel) {
       }
 
       function updateSwatches() {
-        const woodGroup = root.querySelector('[data-option-name="wood-type"]');
-
-        const selectedWood = woodGroup
-          ? selected[Number(woodGroup.dataset.optionPosition)]
+        const woodFinishGroup = root.querySelector(
+          '[data-option-name="wood-finish"]'
+        );
+      
+        const selectedValue = woodFinishGroup
+          ? selected[Number(woodFinishGroup.dataset.optionPosition)]
           : '';
-
-        let firstVisible = null;
-
+      
         swatches.forEach(swatch => {
-          const swatchWood = swatch.dataset.finishWood;
-          const visible = !swatchWood || !selectedWood ||
-            swatchWood.toLowerCase() === selectedWood.toLowerCase();
-
-          swatch.hidden = !visible;
-
-          if (visible && !firstVisible) firstVisible = swatch;
-        });
-
-        if (finishInput.value) {
-          const active = swatches.find(swatch =>
-            swatch.dataset.finish === finishInput.value && !swatch.hidden
-          );
-
-          if (!active) {
-            finishInput.value = '';
-            finishLabel.textContent = '';
-          }
-        }
-
-        swatches.forEach(swatch => {
-          const active = swatch.dataset.finish === finishInput.value && !swatch.hidden;
+          const active = swatch.dataset.variantValue === selectedValue;
+      
           swatch.classList.toggle('is-selected', active);
           swatch.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
+      
+        if (finishLabel) {
+          const finish = selectedValue
+            ? selectedValue.split(' - ').slice(1).join(' - ')
+            : '';
+      
+          finishLabel.textContent = selectedValue
+          ? ' - ' + selectedValue
+          : '';
+        }
       }
 
       function updateVariant() {
@@ -457,32 +471,16 @@ if (selectedLabel) {
         window.history.replaceState({}, '', url);
       }
 
-      // Preferred default options
-const preferredOptions = {
-  'wood-type': 'Mango',
-  'bed-size': 'Queen',
-  'storage-type': 'Without Storage'
-};
 
-// Find the preferred available variant
-const preferredVariant = variants.find(variant => {
-  if (!variant.available) return false;
 
-  return optionGroups.every(group => {
-    const position = Number(group.dataset.optionPosition);
-    const name = group.dataset.optionName;
-    const preferredValue = preferredOptions[name];
+// Use the variant selected through the URL.
+// Otherwise, use Shopify's first available variant.
+const urlSelectedVariant = variants.find(
+  variant => variant.id === Number(variantInput.value)
+);
 
-    return !preferredValue ||
-      variant.options[position - 1].toLowerCase() === preferredValue.toLowerCase();
-  });
-});
-
-// Fallback to the current or first available variant
 const initialVariant =
-  preferredVariant ||
-  variants.find(variant => variant.id === Number(variantInput.value)) ||
-  variants.find(variant => variant.available);
+  urlSelectedVariant || variants.find(variant => variant.available);
 
 if (initialVariant) {
   optionGroups.forEach(group => {
@@ -491,16 +489,6 @@ if (initialVariant) {
   });
 }
 
-// Set default finish
-const defaultFinish = swatches.find(swatch =>
-  swatch.dataset.finishWood.toLowerCase() === 'mango' &&
-  swatch.dataset.finish.toLowerCase() === 'natural'
-);
-
-if (defaultFinish) {
-  finishInput.value = defaultFinish.dataset.finish;
-  finishLabel.textContent = ' - ' + defaultFinish.dataset.finish;
-}
 
 // Option selection events
 optionGroups.forEach(group => {
@@ -516,16 +504,20 @@ optionGroups.forEach(group => {
   });
 });
 
-// Finish selection events
+// Finish swatches select the native Shopify variant option
 swatches.forEach(swatch => {
   swatch.addEventListener('click', () => {
-    if (swatch.hidden) return;
+    const woodFinishGroup = root.querySelector(
+      '[data-option-name="wood-finish"]'
+    );
 
-    finishInput.value = swatch.dataset.finish;
-    finishLabel.textContent = ' - ' + swatch.dataset.finish;
+    if (!woodFinishGroup) return;
 
-    updateSwatches();
-    updateProductTitle();
+    const position = Number(woodFinishGroup.dataset.optionPosition);
+    const value = swatch.dataset.variantValue;
+
+    selected[position] = value;
+    updateVariant();
   });
 });
 // Gallery thumbnail navigation
