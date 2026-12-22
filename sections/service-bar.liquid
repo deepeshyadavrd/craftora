@@ -150,6 +150,9 @@
 
     try {
       localStorage.setItem(STORAGE_KEY, pincode);
+      window.dispatchEvent(new CustomEvent('urbanwood:pincode-updated', {
+        detail: { pincode: pincode }
+      }));
     } catch (storageError) {
       if (error) error.textContent = 'Could not save the PIN in this browser.';
       return;

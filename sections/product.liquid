@@ -30,17 +30,35 @@
 {% assign wood_option_index = wood_option.position | minus: 1 %}
 {% assign size_option_index = size_option.position | minus: 1 %}
 {% assign storage_option_index = storage_option.position | minus: 1 %}
+{% assign model_media = product.media | where: 'media_type', 'model' | first %}
+{% assign product_category = collection | default: product.collections.first %}
 
 <section id="uw-product-{{ section.id }}" class="uw-product full-width">
+  <nav class="uw-product__breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ routes.root_url }}">Home</a>
+  
+    {% if collection %}
+      <span>/</span>
+      <a href="{{ collection.url }}">{{ collection.title | escape }}</a>
+    {% elsif product.collections.first %}
+      {% assign breadcrumb_collection = product.collections.first %}
+      <span>/</span>
+      <a href="{{ breadcrumb_collection.url }}">
+        {{ breadcrumb_collection.title | escape }}
+      </a>
+    {% endif %}
+  
+    <span>/</span>
+    <span aria-current="page">{{ product.title | escape }}</span>
+  </nav>
   <div class="uw-product__layout">
-
+    
     <div class="uw-product__gallery" data-product-gallery>
       <div class="uw-product__main-image">
         {% for image in product.images %}
           <div
             class="uw-product__image{% if forloop.first %} is-active{% endif %}"
             data-image-id="{{ image.id }}"
-            data-image-alt="{{ image.alt | downcase | escape }}"
           >
             <img
               src="{{ image | image_url: width: 1400 }}"
@@ -49,6 +67,18 @@
               height="{{ image.height }}"
               loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
             >
+    
+            {% if model_media != blank %}
+              <button
+                type="button"
+                class="uw-product__view-360"
+                data-open-360
+                aria-haspopup="dialog"
+              >
+                <span aria-hidden="true">↻</span>
+                View in 360°
+              </button>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
@@ -84,9 +114,48 @@
           </button>
         {% endfor %}
       </div>
+    
+      {% if model_media != blank %}
+        <div
+          class="uw-product__360-modal"
+          data-360-modal
+          role="dialog"
+          aria-modal="true"
+          aria-label="View product in 360 degrees"
+          aria-hidden="true"
+        >
+          <div class="uw-product__360-content">
+            <button
+              type="button"
+              class="uw-product__360-close"
+              data-close-360
+              aria-label="Close 3D viewer"
+            >
+              &times;
+            </button>
+    
+            <div class="uw-product__360-heading">
+              Explore in 360°
+            </div>
+    
+            <div class="uw-product__360-viewer">
+              {{ model_media | model_viewer_tag: touch-action: 'none' }}
+            </div>
+    
+            <p class="uw-product__360-hint">
+              Drag to rotate · Scroll to zoom · Pinch to zoom on mobile
+            </p>
+          </div>
+        </div>
+      {% endif %}
     </div>
 
     <div class="uw-product__details">
+      {% if product_category != blank %}
+        <p class="uw-product__category">
+          {{ product_category.title | escape }}
+        </p>
+      {% endif %}
       <h1 data-dynamic-product-title>{{ product.title }}</h1>
 
       <div class="uw-product__price" data-product-price>
@@ -213,6 +282,17 @@
           </fieldset>
         {% endif %}
 
+        <div class="uw-product__delivery-check" data-product-pincode>
+          <span class="uw-product__delivery-label">Delivery availability</span>
+        
+          <div class="uw-product__delivery-row">
+            <span data-product-pincode-value>Checking saved PIN...</span>
+            <button type="button" data-product-pincode-change>
+              Change
+            </button>
+          </div>
+        </div>
+
         <div class="uw-product__quantity">
           <label for="uw-quantity-{{ section.id }}">Quantity</label>
           <input id="uw-quantity-{{ section.id }}" type="number"
@@ -235,12 +315,124 @@
         {{ form | payment_button }}
 
       {% endform %}
+      
+      <div class="uw-product__accordions">
+      
+        <details class="uw-product__accordion">
+          <summary>Details & Dimensions</summary>
+          <div class="uw-product__accordion-content">
+            <table class="uw-product__spec-table">
+              <tbody>
+                <tr>
+                  <th>Wood Type</th>
+                  <td data-spec-wood>—</td>
+                </tr>
+                <tr>
+                  <th>Bed Size</th>
+                  <td data-spec-size>—</td>
+                </tr>
+                <tr>
+                  <th>Dimensions</th>
+                  <td data-spec-dimensions>—</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      
+        {% if product.metafields.custom.additional_information != blank %}
+          <details class="uw-product__accordion">
+            <summary>Additional Information</summary>
+            <div class="uw-product__accordion-content">
+              {{ product.metafields.custom.additional_information | metafield_tag }}
+            </div>
+          </details>
+        {% endif %}
+      
+        {% if section.settings.care_instructions != blank %}
+          <details class="uw-product__accordion">
+            <summary>Care Instructions</summary>
+            <div class="uw-product__accordion-content">
+              {{ section.settings.care_instructions }}
+            </div>
+          </details>
+        {% endif %}
+        {% assign has_warranty = false %}
+        {% for variant in product.variants %}
+          {% if variant.metafields.custom.warranty.value != blank %}
+            {% assign has_warranty = true %}
+            {% break %}
+          {% endif %}
+        {% endfor %}
+        {% if has_warranty %}
+          <details class="uw-product__accordion">
+            <summary>Warranty & Installation</summary>
+            <div class="uw-product__accordion-content">
+              <p>
+                This product comes with a warranty of
+                <strong data-spec-warranty>—</strong>.
+              </p>
+        
+              {{ section.settings.warranty_information }}
+            </div>
+          </details>
+        {% endif %}
+      
+        {% if product.metafields.custom.requires_installation.value == true and section.settings.installation_information != blank %}
+          <details class="uw-product__accordion">
+            <summary>Installation Information</summary>
+            <div class="uw-product__accordion-content">
+              {{ section.settings.installation_information }}
+            </div>
+          </details>
+        {% endif %}
+      
+        {% if section.settings.returns_cancellations != blank %}
+          <details class="uw-product__accordion">
+            <summary>Returns & Cancellations</summary>
+            <div class="uw-product__accordion-content">
+              {{ section.settings.returns_cancellations }}
+            </div>
+          </details>
+        {% endif %}
+      
+        {% if product.metafields.custom.quality_promise != blank %}
+          <details class="uw-product__accordion">
+            <summary>Our Quality Promise</summary>
+            <div class="uw-product__accordion-content">
+              {{ product.metafields.custom.quality_promise | metafield_tag }}
+            </div>
+          </details>
+        {% endif %}
+      
+        {% if section.settings.customer_support != blank %}
+          <details class="uw-product__accordion">
+            <summary>Customer Support</summary>
+            <div class="uw-product__accordion-content">
+              {{ section.settings.customer_support }}
+            </div>
+          </details>
+        {% endif %}
+      
+      </div>
+
     </div>
   </div>
 
   <script type="application/json" data-product-variants>
     {{ product.variants | json }}
   </script>
+  <script type="application/json" data-variant-specs>
+    [
+      {% for variant in product.variants %}
+        {
+          "id": {{ variant.id | json }},
+          "dimensions": {{ variant.metafields.custom.dimensions.value | default: '' | json }},
+          "warranty": {{ variant.metafields.custom.warranty.value | default: '' | json }}
+        }{% unless forloop.last %},{% endunless %}
+      {% endfor %}
+    ]
+    </script>
 
   <script>
     function initializeUrbanwoodProduct(root) {
@@ -249,6 +441,9 @@
 
       const variants = JSON.parse(
         root.querySelector('[data-product-variants]').textContent
+      );
+      const variantSpecs = JSON.parse(
+        root.querySelector('[data-variant-specs]').textContent
       );
 
       const optionGroups = [...root.querySelectorAll('[data-option-position]')];
@@ -263,50 +458,50 @@
         '[data-option-name="wood-finish"]'
       );
       if (woodFinishGroup) {
-      const availableFinishes = new Set(
-        [...woodFinishGroup.querySelectorAll('[data-option-value]')]
+        const availableFinishes = new Set(
+          [...woodFinishGroup.querySelectorAll('[data-option-value]')]
           .map(button => button.dataset.optionValue.trim())
-      );
-      
-      swatches.forEach(swatch => {
-        swatch.hidden = !availableFinishes.has(
-          swatch.dataset.variantValue.trim()
         );
-      });
-    }
+      
+        swatches.forEach(swatch => {
+          swatch.hidden = !availableFinishes.has(
+          swatch.dataset.variantValue.trim()
+          );
+        });
+      }
 
       const moneyFormat = {{ shop.money_format | json }};
 
       const selected = {};
       const productTitle = root.querySelector('[data-dynamic-product-title]');
-const baseProductTitle = {{ product.title | json }};
+      const baseProductTitle = {{ product.title | json }};
 
-function updateProductTitle() {
-  const getOptionValue = name => {
-    const group = optionGroups.find(
-      item => item.dataset.optionName === name
-    );
-
-    return group
-      ? selected[Number(group.dataset.optionPosition)] || ''
-      : '';
-  };
-
-  const woodFinish = getOptionValue('wood-finish');
-const [wood, finish] = woodFinish.split(' - ');
-const size = getOptionValue('bed-size');
-const storage = getOptionValue('storage-type');
-
-  const parts = [
-    baseProductTitle,
-    wood ? wood + ' Wood' : '',
-    finish ? finish + ' Finish' : '',
-    size ? size + ' Size' : '',
-    storage
-  ].filter(Boolean);
-
-  productTitle.textContent = parts.join(' - ');
-}
+      function updateProductTitle() {
+        const getOptionValue = name => {
+          const group = optionGroups.find(
+            item => item.dataset.optionName === name
+          );
+        
+          return group
+            ? selected[Number(group.dataset.optionPosition)] || ''
+            : '';
+        };
+      
+        const woodFinish = getOptionValue('wood-finish');
+        const [wood, finish] = woodFinish.split(' - ');
+        const size = getOptionValue('bed-size');
+        const storage = getOptionValue('storage-type');
+      
+        const parts = [
+          baseProductTitle,
+          wood ? wood + ' Wood' : '',
+          finish ? finish + ' Finish' : '',
+          size ? size + ' Size' : '',
+          storage
+        ].filter(Boolean);
+      
+        productTitle.textContent = parts.join(' - ');
+      }
 
       function getSelectedVariant() {
         return variants.find(variant => {
@@ -377,11 +572,11 @@ const storage = getOptionValue('storage-type');
           const position = Number(group.dataset.optionPosition);
           const selectedLabel = group.querySelector('[data-selected-value]');
 
-if (selectedLabel) {
-  selectedLabel.textContent = selected[position]
-    ? ' - ' + selected[position]
-    : '';
-}
+          if (selectedLabel) {
+            selectedLabel.textContent = selected[position]
+              ? ' - ' + selected[position]
+              : '';
+          }
 
           group.querySelectorAll('[data-option-value]').forEach(button => {
             const candidate = button.dataset.optionValue;
@@ -436,7 +631,37 @@ if (selectedLabel) {
           : '';
         }
       }
-
+      function updateVariantSpecs(variant) {
+        const spec = variantSpecs.find(
+          item => Number(item.id) === Number(variant.id)
+        );
+      
+        const getOptionValue = name => {
+          const group = optionGroups.find(
+            item => item.dataset.optionName === name
+          );
+      
+          return group
+            ? selected[Number(group.dataset.optionPosition)] || ''
+            : '';
+        };
+      
+        const woodFinish = getOptionValue('wood-finish');
+        const wood = woodFinish.split(' - ')[0];
+        const size = getOptionValue('bed-size');
+      
+        const woodElement = root.querySelector('[data-spec-wood]');
+        const sizeElement = root.querySelector('[data-spec-size]');
+        const dimensionsElement = root.querySelector('[data-spec-dimensions]');
+        const warrantyElement = root.querySelector('[data-spec-warranty]');
+      
+        if (woodElement) woodElement.textContent = wood || '—';
+        if (sizeElement) sizeElement.textContent = size || '—';
+        if (dimensionsElement) dimensionsElement.textContent =
+          spec?.dimensions || '—';
+        if (warrantyElement) warrantyElement.textContent =
+          spec?.warranty || '—';
+      }
       function updateVariant() {
         const variant = getSelectedVariant();
 
@@ -451,7 +676,7 @@ if (selectedLabel) {
           addButton.textContent = 'Unavailable';
           return;
         }
-
+        updateVariantSpecs(variant);
         variantInput.value = variant.id;
         priceElement.textContent = formatMoney(variant.price);
 
@@ -473,105 +698,293 @@ if (selectedLabel) {
 
 
 
-// Use the variant selected through the URL.
-// Otherwise, use Shopify's first available variant.
-const urlSelectedVariant = variants.find(
-  variant => variant.id === Number(variantInput.value)
-);
+      // Use the variant selected through the URL.
+      // Otherwise, use Shopify's first available variant.
+      const urlSelectedVariant = variants.find(
+        variant => variant.id === Number(variantInput.value)
+      );
 
-const initialVariant =
-  urlSelectedVariant || variants.find(variant => variant.available);
+      const initialVariant =
+        urlSelectedVariant || variants.find(variant => variant.available);
 
-if (initialVariant) {
-  optionGroups.forEach(group => {
-    const position = Number(group.dataset.optionPosition);
-    selected[position] = initialVariant.options[position - 1];
-  });
-}
+      if (initialVariant) {
+        optionGroups.forEach(group => {
+          const position = Number(group.dataset.optionPosition);
+          selected[position] = initialVariant.options[position - 1];
+        });
+      }
 
 
-// Option selection events
-optionGroups.forEach(group => {
-  const position = Number(group.dataset.optionPosition);
+      // Option selection events
+      optionGroups.forEach(group => {
+        const position = Number(group.dataset.optionPosition);
+      
+        group.querySelectorAll('[data-option-value]').forEach(button => {
+          button.addEventListener('click', () => {
+            if (button.disabled) return;
+          
+            selected[position] = button.dataset.optionValue;
+            updateVariant();
+          });
+        });
+      });
 
-  group.querySelectorAll('[data-option-value]').forEach(button => {
-    button.addEventListener('click', () => {
-      if (button.disabled) return;
+      // Finish swatches select the native Shopify variant option
+      swatches.forEach(swatch => {
+        swatch.addEventListener('click', () => {
+          const woodFinishGroup = root.querySelector(
+            '[data-option-name="wood-finish"]'
+          );
+        
+          if (!woodFinishGroup) return;
+        
+          const position = Number(woodFinishGroup.dataset.optionPosition);
+          const value = swatch.dataset.variantValue;
+        
+          selected[position] = value;
+          updateVariant();
+        });
+      });
+      // Gallery thumbnail navigation
+      galleryThumbnails.forEach((thumbnail, index) => {
+        thumbnail.addEventListener('click', () => {
+          showGalleryImage(index);
+        });
+      });
 
-      selected[position] = button.dataset.optionValue;
+      // Previous and next arrows
+      const previousArrow = root.querySelector('.uw-product__gallery-prev');
+      const nextArrow = root.querySelector('.uw-product__gallery-next');
+
+      if (previousArrow) {
+        previousArrow.addEventListener('click', () => {
+          showGalleryImage(currentGalleryIndex - 1);
+        });
+      }
+
+      if (nextArrow) {
+        nextArrow.addEventListener('click', () => {
+          showGalleryImage(currentGalleryIndex + 1);
+        });
+      }
+
+      // Mobile swipe navigation
+      {% comment %} const mainGallery = root.querySelector('.uw-product__main-image');
+
+      if (mainGallery) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isModelInteraction = false;
+      
+        mainGallery.addEventListener('touchstart', event => {
+          isModelInteraction = !!event.target.closest('model-viewer');
+        
+          if (isModelInteraction) return;
+        
+          touchStartX = event.changedTouches[0].screenX;
+          touchStartY = event.changedTouches[0].screenY;
+        }, { passive: true });
+      
+        mainGallery.addEventListener('touchend', event => {
+          if (isModelInteraction) {
+            isModelInteraction = false;
+            return;
+          }
+        
+          const touchEndX = event.changedTouches[0].screenX;
+          const touchEndY = event.changedTouches[0].screenY;
+        
+          const differenceX = touchEndX - touchStartX;
+          const differenceY = touchEndY - touchStartY;
+        
+          if (Math.abs(differenceX) < 50) return;
+          if (Math.abs(differenceX) < Math.abs(differenceY)) return;
+        
+          if (differenceX < 0) {
+            showGalleryImage(currentGalleryIndex + 1);
+          } else {
+            showGalleryImage(currentGalleryIndex - 1);
+          }
+        }, { passive: true });
+      } {% endcomment %}
+      // 360-degree model popup
+      const modelModal = root.querySelector('[data-360-modal]');
+      const open360Buttons = root.querySelectorAll('[data-open-360]');
+
+      if (modelModal) {
+        const close360Button = modelModal.querySelector('[data-close-360]');
+      
+        let previousFocus = null;
+        let savedScrollPosition = 0;
+        let previousBodyStyles = {};
+        let previousHtmlOverflow = '';
+      
+        function open360Modal(button) {
+          previousFocus = button;
+          savedScrollPosition = window.scrollY;
+        
+          previousBodyStyles = {
+            position: document.body.style.position,
+            top: document.body.style.top,
+            left: document.body.style.left,
+            right: document.body.style.right,
+            width: document.body.style.width,
+            overflow: document.body.style.overflow
+          };
+        
+          previousHtmlOverflow = document.documentElement.style.overflow;
+        
+          // Prevent background page scrolling
+          document.body.style.position = 'fixed';
+          document.body.style.top = `-${savedScrollPosition}px`;
+          document.body.style.left = '0';
+          document.body.style.right = '0';
+          document.body.style.width = '100%';
+          document.body.style.overflow = 'hidden';
+          document.documentElement.style.overflow = 'hidden';
+        
+          modelModal.classList.add('is-open');
+          modelModal.setAttribute('aria-hidden', 'false');
+        
+          close360Button?.focus();
+        }
+      
+        function close360Modal() {
+          if (!modelModal.classList.contains('is-open')) return;
+        
+          modelModal.classList.remove('is-open');
+          modelModal.setAttribute('aria-hidden', 'true');
+        
+          // Restore background page scrolling
+          Object.entries(previousBodyStyles).forEach(([property, value]) => {
+            document.body.style[property] = value;
+          });
+        
+          document.documentElement.style.overflow = previousHtmlOverflow;
+        
+          window.scrollTo(0, savedScrollPosition);
+        
+          previousFocus?.focus();
+        }
+      
+        open360Buttons.forEach(button => {
+          button.addEventListener('click', () => {
+            open360Modal(button);
+          });
+        });
+      
+        if (close360Button) {
+          close360Button.addEventListener('click', close360Modal);
+        }
+      
+        // Close when clicking the dark backdrop
+        modelModal.addEventListener('click', event => {
+          if (event.target === modelModal) {
+            close360Modal();
+          }
+        });
+      
+        // Close with Escape key
+        document.addEventListener('keydown', event => {
+          if (
+            event.key === 'Escape' &&
+            modelModal.classList.contains('is-open')
+          ) {
+            close360Modal();
+          }
+        });
+      }
+      // Set the initial gallery image
+      showGalleryImage(0);
+
+      // Mobile swipe navigation for image media only
+      const mainGallery = root.querySelector('.uw-product__main-image');
+
+      if (mainGallery) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let swipeStartedOnImage = false;
+      
+        mainGallery.addEventListener('touchstart', event => {
+          const activeSlide = event.target.closest('.uw-product__image');
+
+          swipeStartedOnImage = !!(
+            activeSlide &&
+            activeSlide.classList.contains('is-active') &&
+            !event.target.closest('button')
+          );
+        
+          if (!swipeStartedOnImage) return;
+        
+          touchStartX = event.changedTouches[0].screenX;
+          touchStartY = event.changedTouches[0].screenY;
+        }, { passive: true });
+      
+        mainGallery.addEventListener('touchend', event => {
+          if (!swipeStartedOnImage) return;
+        
+          swipeStartedOnImage = false;
+        
+          const differenceX = event.changedTouches[0].screenX - touchStartX;
+          const differenceY = event.changedTouches[0].screenY - touchStartY;
+        
+          if (Math.abs(differenceX) < 50) return;
+          if (Math.abs(differenceX) < Math.abs(differenceY)) return;
+          
+          showGalleryImage(
+            differenceX < 0
+              ? currentGalleryIndex + 1
+              : currentGalleryIndex - 1
+          );
+        }, { passive: true });
+      }
+
+
       updateVariant();
-    });
-  });
-});
-
-// Finish swatches select the native Shopify variant option
-swatches.forEach(swatch => {
-  swatch.addEventListener('click', () => {
-    const woodFinishGroup = root.querySelector(
-      '[data-option-name="wood-finish"]'
-    );
-
-    if (!woodFinishGroup) return;
-
-    const position = Number(woodFinishGroup.dataset.optionPosition);
-    const value = swatch.dataset.variantValue;
-
-    selected[position] = value;
-    updateVariant();
-  });
-});
-// Gallery thumbnail navigation
-galleryThumbnails.forEach((thumbnail, index) => {
-  thumbnail.addEventListener('click', () => {
-    showGalleryImage(index);
-  });
-});
-
-// Previous and next arrows
-const previousArrow = root.querySelector('.uw-product__gallery-prev');
-const nextArrow = root.querySelector('.uw-product__gallery-next');
-
-if (previousArrow) {
-  previousArrow.addEventListener('click', () => {
-    showGalleryImage(currentGalleryIndex - 1);
-  });
-}
-
-if (nextArrow) {
-  nextArrow.addEventListener('click', () => {
-    showGalleryImage(currentGalleryIndex + 1);
-  });
-}
-
-// Mobile swipe navigation
-const mainGallery = root.querySelector('.uw-product__main-image');
-
-if (mainGallery) {
-  let touchStartX = 0;
-
-  mainGallery.addEventListener('touchstart', event => {
-    touchStartX = event.changedTouches[0].screenX;
-  }, { passive: true });
-
-  mainGallery.addEventListener('touchend', event => {
-    const touchEndX = event.changedTouches[0].screenX;
-    const difference = touchEndX - touchStartX;
-
-    if (Math.abs(difference) < 50) return;
-
-    if (difference < 0) {
-      showGalleryImage(currentGalleryIndex + 1);
-    } else {
-      showGalleryImage(currentGalleryIndex - 1);
+      // Product delivery PIN checker
+      const productPincode = root.querySelector('[data-product-pincode]');
+      const productPincodeValue = root.querySelector('[data-product-pincode-value]');
+      const productPincodeChange = root.querySelector('[data-product-pincode-change]');
+      
+      function updateProductPincode(pincode) {
+        if (!productPincodeValue) return;
+      
+        if (/^[0-9]{6}$/.test(pincode || '')) {
+          productPincodeValue.textContent = 'Deliver to ' + pincode;
+        } else {
+          productPincodeValue.textContent = 'Enter PIN to check delivery';
+        }
+      }
+    
+      function getProductSavedPincode() {
+        try {
+          return localStorage.getItem('urbanwood_delivery_pincode') || '';
+        } catch (error) {
+          return '';
+        }
+      }
+    
+      if (productPincode) {
+        updateProductPincode(getProductSavedPincode());
+      
+        window.addEventListener('urbanwood:pincode-updated', event => {
+          updateProductPincode(event.detail?.pincode || '');
+        });
+      }
+    
+      if (productPincodeChange) {
+        productPincodeChange.addEventListener('click', () => {
+          const openButton = document.querySelector('[data-pincode-open]');
+        
+          if (openButton) {
+            openButton.click();
+          } else {
+            console.error('Urbanwood PIN modal button was not found.');
+          }
+        });
+      }
     }
-  }, { passive: true });
-}
-
-// Set the initial gallery image
-showGalleryImage(0);
-
-updateVariant();
-}
+    
 
 const productSectionId = 'uw-product-{{ section.id }}';
 
@@ -614,21 +1027,41 @@ productObserver.observe(document.body, {
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
       gap: 45px;
     }
-
+    #uw-product-{{ section.id }} .uw-product__breadcrumb {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      font-size: 12px;
+      color: #777;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__breadcrumb a {
+      color: #777;
+      text-decoration: none;
+    }
+    
+    #uw-product-{{ section.id }} .uw-product__breadcrumb a:hover {
+      color: #252525;
+    }
     #uw-product-{{ section.id }} .uw-product__gallery {
-      position: relative;
+      position: sticky;
+      top: 24px;
+      align-self: start;
       min-width: 0;
     }
     #uw-product-{{ section.id }} .uw-product__main-image {
       position: relative;
+      {% comment %} aspect-ratio: 1 / 1; {% endcomment %}
       overflow: hidden;
       background: #f7f6f3;
-      touch-action: pan-y;
     }
 
     #uw-product-{{ section.id }} .uw-product__image {
       display: none;
       width: 100%;
+      height: 100%;
     }
     
     #uw-product-{{ section.id }} .uw-product__image.is-active {
@@ -638,7 +1071,111 @@ productObserver.observe(document.body, {
     #uw-product-{{ section.id }} .uw-product__image img {
       display: block;
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* 360-degree button on product images */
+    #uw-product-{{ section.id }} .uw-product__image {
+      position: relative;
+    }
+
+    #uw-product-{{ section.id }} .uw-product__view-360 {
+      position: absolute;
+      bottom: 14px;
+      left: 12px;
+      {% comment %} transform: translateX(-50%); {% endcomment %}
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 34px;
+      padding: 6px 12px;
+      border: 1px solid #222;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      color: #222;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* 360-degree popup backdrop */
+    #uw-product-{{ section.id }} .uw-product__360-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.78);
+    }
+
+    #uw-product-{{ section.id }} .uw-product__360-modal.is-open {
+      display: flex;
+    }
+
+    /* Popup content */
+    #uw-product-{{ section.id }} .uw-product__360-content {
+      position: relative;
+      width: min(100%, 1000px);
+      height: min(85vh, 800px);
+      background: #fff;
+      border-radius: 10px;
+      padding: 52px 24px 28px;
+    }
+
+    /* Close button */
+    #uw-product-{{ section.id }} .uw-product__360-close {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      z-index: 3;
+      width: 42px;
+      height: 42px;
+      border: 0;
+      border-radius: 50%;
+      background: #f1f1f1;
+      color: #222;
+      font-size: 30px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    /* Popup heading */
+    #uw-product-{{ section.id }} .uw-product__360-heading {
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    /* 3D viewer inside popup */
+    #uw-product-{{ section.id }} .uw-product__360-viewer {
+      width: 100%;
+      height: calc(100% - 65px);
+      min-height: 250px;
+    }
+
+    #uw-product-{{ section.id }} .uw-product__360-viewer model-viewer {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #fff;
+      touch-action: none;
+    }
+
+    /* Interaction hint */
+    #uw-product-{{ section.id }} .uw-product__360-hint {
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #666;
+      margin: 8px 0 0;
     }
     #uw-product-{{ section.id }} .uw-product__gallery-arrow {
       position: absolute;
@@ -676,14 +1213,14 @@ productObserver.observe(document.body, {
     
     #uw-product-{{ section.id }} .uw-product__thumbnails {
       display: flex;
-      gap: 10px;
+      gap: 5px;
       margin-top: 12px;
       overflow-x: auto;
       scrollbar-width: thin;
     }
     
     #uw-product-{{ section.id }} .uw-product__thumbnail {
-      flex: 0 0 76px;
+      flex: 0 0 160px;
       padding: 2px;
       border: 1px solid #ddd;
       background: #fff;
@@ -700,7 +1237,18 @@ productObserver.observe(document.body, {
       aspect-ratio: 1;
       object-fit: cover;
     }
-
+    #uw-product-{{ section.id }} .uw-product__category {
+      margin: 0 0 8px;
+      color: #8a735e;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    #uw-product-{{ section.id }} .uw-product__details {
+      min-width: 0;
+      max-width: 100%;
+    }
     #uw-product-{{ section.id }} .uw-product__details h1 {
       margin: 0 0 12px;
       font-size: 26px;
@@ -841,33 +1389,238 @@ productObserver.observe(document.body, {
 
     @media (max-width: 768px) {
       #uw-product-{{ section.id }} {
-        padding: 25px 15px;
+        padding: 20px 2px;
       }
 
       #uw-product-{{ section.id }} .uw-product__layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0,1fr);
         gap: 25px;
       }
-
+      #uw-product-{{ section.id }} .uw-product__view-360 {
+        bottom: 5px;
+        min-height: 30px;
+        padding: 5px 10px;
+        font-size: 11px;
+      }
+    
+      #uw-product-{{ section.id }} .uw-product__360-modal {
+        padding: 10px;
+      }
+    
+      #uw-product-{{ section.id }} .uw-product__360-content {
+        width: 100%;
+        height: 85vh;
+        height: 85dvh;
+        padding: 52px 12px 22px;
+      }
+    
+      #uw-product-{{ section.id }} .uw-product__360-viewer {
+        height: calc(100% - 65px);
+      }
+      #uw-product-{{ section.id }} .uw-product__thumbnail {
+        flex: 0 0 76px;
+      }
+      #uw-product-{{ section.id }} .uw-product__details {
+        padding: 5px 10px;
+      }
       #uw-product-{{ section.id }} .uw-product__details h1 {
-        font-size: 24px;
+        font-size: 18px;
       }
 
       #uw-product-{{ section.id }} .uw-product__price {
         font-size: 21px;
       }
-
+      #uw-product-{{ section.id }} .uw-product__gallery {
+        position: static;
+      }
       #uw-product-{{ section.id }} .uw-product__gallery-arrow {
+        display: none;
+      }
+      #uw-product-{{ section.id }} .uw-product__accordion-content {
+        font-size: 13.5px;
+      }
+    }
+    /* Product information accordions */
+#uw-product-{{ section.id }} .uw-product__accordions {
+  margin-top: 30px;
+  border-top: 1px solid #e8e5e0;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion {
+  border-bottom: 1px solid #e8e5e0;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion summary {
+  list-style: none;
+  cursor: pointer;
+  position: relative;
+  padding: 20px 35px 20px 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #252525;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion summary::-webkit-details-marker {
   display: none;
 }
-    }
+
+#uw-product-{{ section.id }} .uw-product__accordion summary::after {
+  content: '+';
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 22px;
+  font-weight: 300;
+  color: #777;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion[open] summary::after {
+  content: '−';
+}
+
+/* Accordion content */
+#uw-product-{{ section.id }} .uw-product__accordion-content {
+  padding: 8px 0 26px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #555;
+  letter-spacing: 0.1px;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content p {
+  margin: 0 0 16px;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content p:last-child {
+  margin-bottom: 0;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content h2,
+#uw-product-{{ section.id }} .uw-product__accordion-content h3,
+#uw-product-{{ section.id }} .uw-product__accordion-content h4 {
+  margin: 22px 0 9px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: #252525;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content h2:first-child,
+#uw-product-{{ section.id }} .uw-product__accordion-content h3:first-child,
+#uw-product-{{ section.id }} .uw-product__accordion-content h4:first-child {
+  margin-top: 0;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content ul,
+#uw-product-{{ section.id }} .uw-product__accordion-content ol {
+  margin: 8px 0 18px;
+  padding-left: 24px;
+}
+
+#uw-product-{{ section.id }} .uw-product__accordion-content li {
+  padding-left: 4px;
+  margin-bottom: 6px;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table tr {
+  border-bottom: 1px solid #f0eeeb;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table tr:last-child {
+  border-bottom: none;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table th,
+#uw-product-{{ section.id }} .uw-product__spec-table td {
+  padding: 13px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table th {
+  width: 38%;
+  color: #777;
+  font-weight: 400;
+}
+
+#uw-product-{{ section.id }} .uw-product__spec-table td {
+  color: #252525;
+  font-weight: 500;
+}
+#uw-product-{{ section.id }} .uw-product__delivery-check {
+  margin: 22px 0;
+  padding: 14px 16px;
+  border: 1px solid #e8e5e0;
+  border-radius: 4px;
+}
+
+#uw-product-{{ section.id }} .uw-product__delivery-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#uw-product-{{ section.id }} .uw-product__delivery-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+#uw-product-{{ section.id }} .uw-product__delivery-row button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #795b40;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
   </style>
 </section>
 
 {% schema %}
 {
   "name": "Urbanwood product",
-  "settings": [],
+  "settings": [
+    {
+      "type": "richtext",
+      "id": "warranty_information",
+      "label": "Warranty Information"
+    },
+    {
+      "type": "richtext",
+      "id": "care_instructions",
+      "label": "Care Instructions"
+    },
+  {
+    "type": "richtext",
+    "id": "returns_cancellations",
+    "label": "Returns & Cancellations",
+    "default": "<p>Read our returns and cancellations policy before placing your order.</p>"
+  },
+  {
+    "type": "richtext",
+    "id": "installation_information",
+    "label": "Installation Information",
+    "default": "<p>Installation information for products delivered in knocked-down condition.</p>"
+  },
+  {
+    "type": "richtext",
+    "id": "customer_support",
+    "label": "Customer Support",
+    "default": "<p>Contact our customer support team for assistance with your order.</p>"
+  }
+],
   "blocks": [
     {
       "type": "finish_swatch",

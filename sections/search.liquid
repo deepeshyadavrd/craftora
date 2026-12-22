@@ -1,64 +1,355 @@
 {% comment %}
-  This section is used in the search template to render search results for
-  products, articles, and pages.
-
-  https://shopify.dev/docs/storefronts/themes/architecture/templates/search
+  Urbanwood search results with Shopify Search & Discovery filters.
 {% endcomment %}
 
-<h1>{{ 'search.title' | t }}</h1>
+<section class="uw-search">
+  <h1>{{ 'search.title' | t }}</h1>
 
-<form action="{{ routes.search_url }}" method="get" role="search">
-  <input
-    type="search"
-    size="50"
-    name="q"
-    value="{{ search.terms | escape }}"
-    placeholder="{{ 'search.placeholder' | t }}"
-  >
-  <button type="submit">{{ 'search.submit' | t }}</button>
-</form>
+  <form action="{{ routes.search_url }}" method="get" role="search" class="uw-search__form">
+    <input
+      type="search"
+      name="q"
+      value="{{ search.terms | escape }}"
+      placeholder="{{ 'search.placeholder' | t }}"
+    >
+    <button type="submit">{{ 'search.submit' | t }}</button>
+  </form>
 
-{% if search.performed %}
-  {% if search.results_count == 0 %}
-    <p>{{ 'search.no_results_html' | t: terms: search.terms }}</p>
-  {% else %}
-    <p>{{ 'search.results_for_html' | t: terms: search.terms, count: search.results_count }}</p>
+  {% if search.performed %}
+    <p class="uw-search__count">
+      {{ search.results_count }} results for "{{ search.terms | escape }}"
+    </p>
 
-    <div class="search-results">
-      {% paginate search.results by 20 %}
-        {% # Search result items may be an article, a page, or a product. %}
-        {% for result in search.results %}
-          <div class="search-result">
-            {% assign featured_image = result.featured_image | default: result.image %}
-            {% if featured_image %}
-              {% render 'image', class: 'search-result__image', image: featured_image, url: result.url, width: 400 %}
-            {% endif %}
-            <div class="search-result__content">
-              <p>
-                {{ result.title | link_to: result.url }}
-                {% if result.price %}
-                  {{ result.price | money_with_currency }}
-                {% endif %}
-              </p>
+    {% paginate search.results by 20 %}
+
+      <div class="uw-search__toolbar">
+
+        {% if search.filters != blank %}
+          <form action="{{ routes.search_url }}" method="get" class="uw-search__filters">
+            <input type="hidden" name="q" value="{{ search.terms | escape }}">
+            <input type="hidden" name="sort_by" value="{{ search.sort_by }}">
+
+            <div class="uw-search__filter-heading">
+              <strong>Filter by</strong>
+              <a href="{{ routes.search_url }}?q={{ search.terms | url_encode }}">Clear all</a>
             </div>
-          </div>
-        {% endfor %}
 
-        {{ paginate | default_pagination }}
-      {% endpaginate %}
-    </div>
+            {% for filter in search.filters %}
+              <details class="uw-search__filter">
+                <summary>
+                  {{ filter.label }}
+                  {% if filter.active_values.size > 0 %}
+                    ({{ filter.active_values.size }})
+                  {% endif %}
+                </summary>
+
+                <div class="uw-search__filter-content">
+
+                  {% case filter.type %}
+
+                    {% when 'list' %}
+                      {% for filter_value in filter.values %}
+                        <label class="uw-search__filter-value">
+                          <input
+                            type="checkbox"
+                            name="{{ filter_value.param_name }}"
+                            value="{{ filter_value.value }}"
+                            {% if filter_value.active %}checked{% endif %}
+                            {% if filter_value.count == 0 and filter_value.active == false %}disabled{% endif %}
+                          >
+                          <span>{{ filter_value.label }}</span>
+                          <small>({{ filter_value.count }})</small>
+                        </label>
+                      {% endfor %}
+
+                    {% when 'boolean' %}
+                      {% if filter.true_value %}
+                        <label class="uw-search__filter-value">
+                          <input
+                            type="checkbox"
+                            name="{{ filter.param_name }}"
+                            value="{{ filter.true_value.value }}"
+                            {% if filter.true_value.active %}checked{% endif %}
+                          >
+                          {{ filter.true_value.label }}
+                        </label>
+                      {% endif %}
+
+                      {% if filter.false_value %}
+                        <label class="uw-search__filter-value">
+                          <input
+                            type="checkbox"
+                            name="{{ filter.param_name }}"
+                            value="{{ filter.false_value.value }}"
+                            {% if filter.false_value.active %}checked{% endif %}
+                          >
+                          {{ filter.false_value.label }}
+                        </label>
+                      {% endif %}
+
+                    {% when 'price_range' %}
+                      <div class="uw-search__price-range">
+                        <label>
+                          Minimum price
+                          <input
+                            type="number"
+                            name="{{ filter.min_value.param_name }}"
+                            min="0"
+                            placeholder="0"
+                            {% if filter.min_value.value %}
+                              value="{{ filter.min_value.value | money_without_currency | replace: ',', '' }}"
+                            {% endif %}
+                          >
+                        </label>
+
+                        <label>
+                          Maximum price
+                          <input
+                            type="number"
+                            name="{{ filter.max_value.param_name }}"
+                            min="0"
+                            placeholder="{{ filter.range_max | money_without_currency | replace: ',', '' }}"
+                            {% if filter.max_value.value %}
+                              value="{{ filter.max_value.value | money_without_currency | replace: ',', '' }}"
+                            {% endif %}
+                          >
+                        </label>
+                      </div>
+
+                  {% endcase %}
+                </div>
+              </details>
+            {% endfor %}
+
+            <button type="submit" class="uw-search__apply">Apply filters</button>
+          </form>
+        {% endif %}
+
+        <div class="uw-search__sorting">
+          <label for="uw-search-sort">Sort by</label>
+          <select
+            id="uw-search-sort"
+            name="sort_by"
+            onchange="this.form.submit()"
+            form="uw-search-sort-form"
+          >
+            {% for option in search.sort_options %}
+              <option
+                value="{{ option.value }}"
+                {% if option.value == search.sort_by %}selected{% endif %}
+              >
+                {{ option.name }}
+              </option>
+            {% endfor %}
+          </select>
+
+          <form id="uw-search-sort-form" action="{{ routes.search_url }}" method="get">
+            <input type="hidden" name="q" value="{{ search.terms | escape }}">
+            {% for filter in search.filters %}
+              {% for filter_value in filter.active_values %}
+                <input
+                  type="hidden"
+                  name="{{ filter_value.param_name }}"
+                  value="{{ filter_value.value }}"
+                >
+              {% endfor %}
+              {% if filter.type == 'price_range' %}
+                {% if filter.min_value.value %}
+                  <input type="hidden" name="{{ filter.min_value.param_name }}" value="{{ filter.min_value.value | money_without_currency | replace: ',', '' }}">
+                {% endif %}
+                {% if filter.max_value.value %}
+                  <input type="hidden" name="{{ filter.max_value.param_name }}" value="{{ filter.max_value.value | money_without_currency | replace: ',', '' }}">
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          </form>
+        </div>
+      </div>
+
+      {% if search.filters != blank %}
+        <div class="uw-search__active-filters">
+          {% for filter in search.filters %}
+            {% if filter.type == 'price_range' %}
+              {% if filter.min_value.value or filter.max_value.value %}
+                <a href="{{ filter.url_to_remove }}">
+                  {{ filter.label }}: Clear ×
+                </a>
+              {% endif %}
+            {% else %}
+              {% for filter_value in filter.active_values %}
+                <a href="{{ filter_value.url_to_remove }}">
+                  {{ filter.label }}: {{ filter_value.label }} ×
+                </a>
+              {% endfor %}
+            {% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if search.results_count == 0 %}
+        <p>{{ 'search.no_results_html' | t: terms: search.terms }}</p>
+      {% else %}
+        <div class="search-results">
+          {% for result in search.results %}
+            <div class="search-result">
+              {% assign featured_image = result.featured_image | default: result.image %}
+
+              {% if featured_image %}
+                {% render 'image',
+                  class: 'search-result__image',
+                  image: featured_image,
+                  url: result.url,
+                  width: 400
+                %}
+              {% endif %}
+
+              <div class="search-result__content">
+                <p>
+                  {{ result.title | link_to: result.url }}
+
+                  {% if result.object_type == 'product' %}
+                    {{ result.price | money_with_currency }}
+                  {% endif %}
+                </p>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {{ paginate | default_pagination }}
+
+    {% endpaginate %}
   {% endif %}
-{% endif %}
+</section>
 
 {% stylesheet %}
+  .uw-search {
+    padding: 30px 4%;
+  }
+
+  .uw-search__form {
+    display: flex;
+    gap: 10px;
+    max-width: 650px;
+    margin-bottom: 25px;
+  }
+
+  .uw-search__form input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .uw-search__toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 25px;
+    margin-bottom: 25px;
+  }
+
+  .uw-search__filters {
+    width: 260px;
+    flex-shrink: 0;
+    border: 1px solid #e5e0da;
+    padding: 15px;
+  }
+
+  .uw-search__filter-heading,
+  .uw-search__sorting {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .uw-search__filter {
+    border-top: 1px solid #e5e0da;
+    padding: 12px 0;
+  }
+
+  .uw-search__filter summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .uw-search__filter-content {
+    padding: 12px 0 0;
+  }
+
+  .uw-search__filter-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  .uw-search__filter-value small {
+    color: #777;
+  }
+
+  .uw-search__price-range label {
+    display: block;
+    margin-bottom: 10px;
+  }
+
+  .uw-search__price-range input {
+    width: 100%;
+    padding: 8px;
+  }
+
+  .uw-search__apply {
+    width: 100%;
+    padding: 11px;
+    cursor: pointer;
+  }
+
+  .uw-search__sorting {
+    margin-left: auto;
+  }
+
+  .uw-search__sorting select {
+    padding: 10px;
+  }
+
+  .uw-search__active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .uw-search__active-filters a {
+    padding: 7px 12px;
+    border: 1px solid #ddd;
+    text-decoration: none;
+  }
+
   .search-results {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
   }
+
   .search-results .prev,
   .search-results .page,
   .search-results .next {
     grid-column: 1 / -1;
+  }
+
+  @media (max-width: 749px) {
+    .uw-search__toolbar {
+      flex-direction: column;
+    }
+
+    .uw-search__filters {
+      width: 100%;
+    }
+
+    .uw-search__sorting {
+      margin-left: 0;
+    }
   }
 {% endstylesheet %}
 

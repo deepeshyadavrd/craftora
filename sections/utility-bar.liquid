@@ -23,8 +23,13 @@
     <nav class="utility-bar__right" aria-label="Customer services" data-utility-links>
 
       {% if section.settings.pincode_text != blank %}
-        <a href="{{ section.settings.pincode_link }}">
-          {{ section.settings.pincode_text }}
+        <a
+          href="#"
+          data-pincode-open
+          data-pincode-label
+          data-pincode-empty-label="{{ section.settings.pincode_text | escape }}"
+        >
+          {{ section.settings.pincode_text | escape }}
         </a>
       {% endif %}
 

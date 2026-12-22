@@ -369,13 +369,22 @@
       }
 
       function createProductCard(product) {
+        const availableVariant = product.variants?.find(
+          variant => variant.available && variant.id
+        );
+      
+        // Do not display products without an available variant.
+        if (!availableVariant) return null;
+      
+        const productUrl = `${product.url}${product.url.includes('?') ? '&' : '?'}variant=${availableVariant.id}`;
+      
         const card = document.createElement('article');
         card.className = 'search-modal__live-product';
-
+      
         const link = document.createElement('a');
-        link.href = product.url;
+        link.href = productUrl;
         link.className = 'search-modal__live-image';
-
+      
         if (product.featured_image) {
           const image = document.createElement('img');
           image.src = product.featured_image;
@@ -383,60 +392,56 @@
           image.loading = 'lazy';
           link.appendChild(image);
         }
-
+      
         const details = document.createElement('div');
         details.className = 'search-modal__live-details';
-
+      
         const title = document.createElement('a');
-        title.href = product.url;
+        title.href = productUrl;
         title.className = 'search-modal__live-title';
         title.textContent = product.title;
-
+      
         const price = document.createElement('span');
         price.className = 'search-modal__live-price';
-        price.textContent = formatPrice(product.price);
-
+        price.textContent = formatPrice(availableVariant.price);
+      
         details.append(title, price);
         card.append(link, details);
-
-        const availableVariant = product.variants?.find(variant => variant.available);
-
-        if (availableVariant) {
-          const addButton = document.createElement('button');
-          addButton.type = 'button';
-          addButton.className = 'search-modal__live-add';
-          addButton.textContent = 'Add to cart';
-
-          addButton.addEventListener('click', async () => {
-            addButton.disabled = true;
-            addButton.textContent = 'Adding...';
-
-            try {
-              const response = await fetch('{{ routes.cart_add_url }}.js', {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                  id: availableVariant.id,
-                  quantity: 1
-                })
-              });
-
-              if (!response.ok) throw new Error('Unable to add product');
-
-              addButton.textContent = 'Added';
-              document.dispatchEvent(new CustomEvent('cart:refresh'));
-            } catch (error) {
-              addButton.disabled = false;
-              addButton.textContent = 'Try again';
-            }
-          });
-
-          card.appendChild(addButton);
-        }
-
+      
+        const addButton = document.createElement('button');
+        addButton.type = 'button';
+        addButton.className = 'search-modal__live-add';
+        addButton.textContent = 'Add to cart';
+      
+        addButton.addEventListener('click', async () => {
+          addButton.disabled = true;
+          addButton.textContent = 'Adding...';
+      
+          try {
+            const response = await fetch('{{ routes.cart_add_url }}.js', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                id: availableVariant.id,
+                quantity: 1
+              })
+            });
+      
+            if (!response.ok) throw new Error('Unable to add product');
+      
+            addButton.textContent = 'Added';
+            document.dispatchEvent(new CustomEvent('cart:refresh'));
+          } catch (error) {
+            addButton.disabled = false;
+            addButton.textContent = 'Try again';
+          }
+        });
+      
+        card.appendChild(addButton);
+      
         return card;
       }
 
@@ -460,13 +465,62 @@
         return card;
       }
 
+      function showSearchSkeleton() {
+        results.replaceChildren();
+        collectionResults.replaceChildren();
+      
+        // Show both sections while loading.
+        productsSection.hidden = false;
+        collectionsSection.hidden = false;
+        emptyMessage.hidden = true;
+        viewAll.hidden = true;
+      
+        // Product skeletons.
+        for (let i = 0; i < 3; i++) {
+          const skeleton = document.createElement('article');
+          skeleton.className =
+            'search-modal__live-product search-modal__skeleton';
+      
+          skeleton.innerHTML = `
+            <div class="search-modal__skeleton-image"></div>
+            <div class="search-modal__skeleton-details">
+              <span class="search-modal__skeleton-line"></span>
+              <span class="search-modal__skeleton-line short"></span>
+              <span class="search-modal__skeleton-button"></span>
+            </div>
+          `;
+      
+          results.appendChild(skeleton);
+        }
+      
+        // Category skeletons.
+        for (let i = 0; i < 4; i++) {
+          const skeleton = document.createElement('div');
+          skeleton.className =
+            'search-modal__live-collection search-modal__skeleton';
+      
+          skeleton.innerHTML = `
+            <div class="search-modal__skeleton-category-image"></div>
+            <div class="search-modal__skeleton-details">
+              <span class="search-modal__skeleton-line"></span>
+              <span class="search-modal__skeleton-line short"></span>
+            </div>
+          `;
+      
+          collectionResults.appendChild(skeleton);
+        }
+      
+        liveContent.setAttribute('aria-busy', 'true');
+      }
+      
       input.addEventListener('input', () => {
         clearTimeout(searchTimer);
-
+      
         const query = input.value.trim();
         const currentRequest = ++requestNumber;
-
+      
         if (query.length < 3) {
+          liveContent.setAttribute('aria-busy', 'false');
           showDefaultContent();
           return;
         }
@@ -474,13 +528,8 @@
         defaultContent.hidden = true;
         liveContent.hidden = false;
       
-        results.replaceChildren();
-        collectionResults.replaceChildren();
-      
-        collectionsSection.hidden = true;
-        productsSection.hidden = true;
-        emptyMessage.hidden = true;
-        viewAll.hidden = true;
+        // Show skeleton immediately while the request is pending.
+        showSearchSkeleton();
       
         searchTimer = setTimeout(async () => {
           try {
@@ -488,8 +537,7 @@
               + encodeURIComponent(query)
               + '&resources[type]=product,collection'
               + '&resources[limit]=6'
-              + '&resources[limit_scope]=each'
-              + '&resources[options][unavailable_products]=hide';
+              + '&resources[limit_scope]=each';
           
             const response = await fetch(url);
           
@@ -504,27 +552,57 @@
             const products = data.resources?.results?.products || [];
             const collections = data.resources?.results?.collections || [];
           
+            results.replaceChildren();
+            collectionResults.replaceChildren();
+          
+            // Only render products that have an available variant.
+            let availableProductCount = 0;
+          
+            products.forEach(product => {
+              const card = createProductCard(product);
+            
+              if (card) {
+                results.appendChild(card);
+                availableProductCount++;
+              }
+            });
+          
             collections.forEach(collection => {
               collectionResults.appendChild(createCollectionCard(collection));
             });
           
-            products.forEach(product => {
-              results.appendChild(createProductCard(product));
-            });
-          
             collectionsSection.hidden = collections.length === 0;
-            productsSection.hidden = products.length === 0;
+            productsSection.hidden = availableProductCount === 0;
           
-            emptyMessage.hidden = products.length > 0 || collections.length > 0;
+            emptyMessage.textContent =
+              'No matching available products or categories found. Try another search.';
           
-            viewAll.href = '{{ routes.search_url }}?q=' + encodeURIComponent(query);
+            emptyMessage.hidden =
+              availableProductCount > 0 || collections.length > 0;
+          
+            viewAll.href =
+              '{{ routes.search_url }}?q=' + encodeURIComponent(query);
+          
             viewAll.hidden = false;
+          
+            liveContent.setAttribute('aria-busy', 'false');
           
           } catch (error) {
             if (currentRequest !== requestNumber) return;
           
-            emptyMessage.textContent = 'Unable to load suggestions. Please try again.';
+            results.replaceChildren();
+            collectionResults.replaceChildren();
+          
+            productsSection.hidden = true;
+            collectionsSection.hidden = true;
+          
+            emptyMessage.textContent =
+              'Unable to load suggestions. Please try again.';
+          
             emptyMessage.hidden = false;
+            viewAll.hidden = true;
+          
+            liveContent.setAttribute('aria-busy', 'false');
           }
         }, 250);
       });

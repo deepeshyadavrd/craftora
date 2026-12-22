@@ -69,8 +69,30 @@
         "finish_swatch_Q7nWxM",
         "finish_swatch_NMi6Ma"
       ],
-      "settings": {}
+      "settings": {
+        "warranty_information": "<p>For any questions or clarifications relating to this product, feel free to contact our Customer Support team at +91-99999999.</p><h3>Warranty Coverage</h3><p>This warranty covers manufacturing defects, inherent termite and borer issues.</p><p>For upholstered products, the warranty applies to the frame, padding and mechanisms, where applicable.</p><h3>What Is Not Covered Under Warranty</h3><p>This limited warranty does not cover:</p><ul><li>Normal wear and tear resulting from prolonged use.</li><li>Minor cuts, scratches or damage caused by improper cleaning methods, impacts or accidents.</li><li>Damage caused by incorrect installation or assembly by the customer.</li><li>Cracks resulting from displacement or relocation of the product.</li><li>Fading caused by direct exposure to sunlight.</li><li>Wood deterioration caused by prolonged or consistent exposure to water.</li><li>Upholstery fabrics, including seat covers, which are not covered under warranty.</li><li>Damage caused by non-standard dry-cleaning procedures or harsh chemicals.</li><li>Surface unevenness of up to 5 mm, which is generally accepted within industry standards due to differences in floor and surface levels.</li></ul><p>Any modifications or alterations made to the product after purchase are not recommended and will void the entire warranty.</p><h3>Delivery</h3><p>Our support and delivery teams will coordinate with you to ensure a smooth delivery and installation experience.</p><p>Products will be held at the nearest delivery hub for up to 5 days if delivery cannot be completed. After this period, additional charges may apply, or the order may be cancelled.</p><h3>Product Information & Variations</h3><ul><li>Accessories shown in product images are for illustrative purposes only and are not included unless specifically mentioned in the product description.</li><li>Solid wood furniture may feature natural variations in wood grain, making every piece unique.</li><li>Intricate designs and hand-painted details may have slight variations between product images and the actual product.</li><li>Due to differences in screen settings and resolutions, slight variations in fabric colours and wood finishes may occur between website images and the actual product.</li></ul>",
+        "care_instructions": "<h3>Cleaning Technique</h3><p>Use a soft cotton cloth to wipe away dust and dirt from the furniture. Avoid using excess water. If needed, use a slightly damp cloth to gently clean the surface.</p><h3>Avoid Chemicals</h3><p>Avoid using harsh chemicals or cleaning agents, as they may damage the wood's natural finish and durability. Do not use polyurethane paints or coatings on the furniture.</p><h3>Scratch & Burn Remedy</h3><p>Minor scratches, burn marks, residue, and other surface imperfections can be treated using fine-grit sandpaper. After gently sanding the affected area, apply mineral oil to help restore the surface.</p>",
+        "returns_cancellations": "<p>Read our returns and cancellations policy before placing your order.</p>",
+        "installation_information": "<p>Installation information for products delivered in knocked-down condition.</p>",
+        "customer_support": "<p>Contact our customer support team for assistance with your order.</p>"
+      }
     },
+    "frequently_bought_together": {
+  "type": "product-recommendations",
+  "settings": {
+    "heading": "Frequently Bought Together",
+    "intent": "complementary",
+    "products_to_show": 4
+  }
+},
+"similar_products": {
+  "type": "product-recommendations",
+  "settings": {
+    "heading": "You May Also Like",
+    "intent": "related",
+    "products_to_show": 4
+  }
+},
     "17973152386440e369": {
       "type": "apps",
       "blocks": {
@@ -92,6 +114,8 @@
   },
   "order": [
     "main",
+    "frequently_bought_together",
+    "similar_products",
     "17973152386440e369"
   ]
 }

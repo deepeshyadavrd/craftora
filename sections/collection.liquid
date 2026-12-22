@@ -6,11 +6,179 @@
 {% endcomment %}
 
 <h1>{{ collection.title }}</h1>
+<div class="uw-collection-page">
 
+  <aside class="uw-collection-filters" aria-label="Product filters">
+    <div class="uw-collection-filters__heading">
+      <h2>Filters</h2>
+      {% if collection.filters.size > 0 %}
+        <a href="{{ collection.url }}">Clear all</a>
+      {% endif %}
+    </div>
+
+    {% for filter in collection.filters %}
+      <details class="uw-collection-filter" open>
+        <summary>{{ filter.label | escape }}</summary>
+
+        <div class="uw-collection-filter__values">
+          {% if filter.type == 'price_range' %}
+
+            <form action="{{ collection.url }}" method="get">
+              {% if collection.sort_by != blank %}
+                <input type="hidden" name="sort_by" value="{{ collection.sort_by }}">
+              {% endif %}
+
+              {% for active_filter in collection.filters %}
+                {% unless active_filter.type == 'price_range' %}
+                  {% for active_value in active_filter.active_values %}
+                    <input
+                      type="hidden"
+                      name="{{ active_value.param_name }}"
+                      value="{{ active_value.value | escape }}"
+                    >
+                  {% endfor %}
+                {% endunless %}
+              {% endfor %}
+
+              <label>
+                Min price
+                <input
+                  type="number"
+                  name="{{ filter.min_value.param_name }}"
+                  value="{{ filter.min_value.value | default: '' }}"
+                  min="0"
+                  placeholder="0"
+                >
+              </label>
+
+              <label>
+                Max price
+                <input
+                  type="number"
+                  name="{{ filter.max_value.param_name }}"
+                  value="{{ filter.max_value.value | default: '' }}"
+                  min="0"
+                  placeholder="{{ filter.range_max | money_without_currency | replace: ',', '' }}"
+                >
+              </label>
+
+              <button type="submit">Apply price</button>
+            </form>
+
+          {% else %}
+
+            {% for filter_value in filter.values %}
+              <a
+                href="{% if filter_value.active %}{{ filter_value.url_to_remove }}{% else %}{{ filter_value.url_to_add }}{% endif %}"
+                class="uw-collection-filter__value{% if filter_value.active %} is-active{% endif %}"
+              >
+                <span class="uw-collection-filter__checkbox">
+                  {% if filter_value.active %}✓{% endif %}
+                </span>
+
+                {{ filter_value.label | escape }}
+
+                <span class="uw-collection-filter__count">
+                  {{ filter_value.count }}
+                </span>
+              </a>
+            {% endfor %}
+
+          {% endif %}
+        </div>
+      </details>
+    {% endfor %}
+  </aside>
+
+  <div class="uw-collection-results">
+
+    <div class="uw-collection-toolbar">
+      <span>{{ collection.products_count }} products</span>
+
+      <form method="get" action="{{ collection.url }}">
+        {% for filter in collection.filters %}
+          {% unless filter.type == 'price_range' %}
+            {% for filter_value in filter.active_values %}
+              <input
+                type="hidden"
+                name="{{ filter_value.param_name }}"
+                value="{{ filter_value.value | escape }}"
+              >
+            {% endfor %}
+          {% endunless %}
+        {% endfor %}
+
+        <label for="uw-collection-sort">Sort by</label>
+        <select id="uw-collection-sort" name="sort_by" onchange="this.form.submit()">
+          {% for option in collection.sort_options %}
+            <option
+              value="{{ option.value }}"
+              {% if option.value == collection.sort_by %}selected{% endif %}
+            >
+              {{ option.name | escape }}
+            </option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+
+    {% if collection.filters.size > 0 %}
+      <div class="uw-collection-active-filters">
+        {% for filter in collection.filters %}
+          {% for filter_value in filter.active_values %}
+            <a href="{{ filter_value.url_to_remove }}">
+              {{ filter.label }}: {{ filter_value.label }} ×
+            </a>
+          {% endfor %}
+        {% endfor %}
+
+        {% if collection.filters != blank %}
+          {% assign has_active_filters = false %}
+          {% for filter in collection.filters %}
+            {% if filter.active_values.size > 0 or filter.min_value.value != blank or filter.max_value.value != blank %}
+              {% assign has_active_filters = true %}
+            {% endif %}
+          {% endfor %}
+
+          {% if has_active_filters %}
+            <a href="{{ collection.url }}">Clear all</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    {% endif %}
 <div class="collection-products">
   {% paginate collection.products by 20 %}
     {% for product in collection.products %}
-      {% assign default_variant = product.variants | where: 'available', true | sort: 'price' | first %}
+      {% assign available_variants = product.variants | where: 'available', true %}
+{% assign variant_selection = collection.metafields.custom.default_variant_selection.value %}
+
+{% if variant_selection != blank %}
+  {% assign selection_parts = variant_selection | split: '=' %}
+  {% assign required_option_name = selection_parts[0] | strip %}
+  {% assign required_option_value = selection_parts[1] | strip %}
+  {% assign option_position = 0 %}
+
+  {% assign required_option_name = required_option_name | downcase %}
+
+{% for option_name in product.options %}
+  {% assign normalized_option_name = option_name | strip | downcase %}
+
+  {% if normalized_option_name == required_option_name %}
+    {% assign option_position = forloop.index %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+
+  {% if option_position > 0 and required_option_value != blank %}
+    {% assign option_key = 'option' | append: option_position %}
+    {% assign matching_variants = available_variants | where: option_key, required_option_value | sort: 'price' %}
+    {% assign default_variant = matching_variants | first %}
+  {% else %}
+    {% assign default_variant = available_variants | sort: 'price' | first %}
+  {% endif %}
+{% else %}
+  {% assign default_variant = blank %}
+{% endif %}
     
       {% if default_variant != blank %}
         {% assign default_variant_url = product.url | append: '?variant=' | append: default_variant.id %}
@@ -37,12 +205,158 @@
     {{ paginate | default_pagination }}
   {% endpaginate %}
 </div>
+</div>
+</div>
 
 {% stylesheet %}
-  .collection-products {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(500px, 1fr));
+  .uw-collection-page {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  gap: 35px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 25px 30px;
+}
+
+.uw-collection-filters {
+  min-width: 0;
+}
+
+.uw-collection-filters__heading,
+.uw-collection-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.uw-collection-filters__heading h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.uw-collection-filters a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.uw-collection-filter {
+  border-bottom: 1px solid #e8e5e0;
+}
+
+.uw-collection-filter summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.uw-collection-filter__values {
+  padding: 0 0 16px;
+}
+
+.uw-collection-filter__value {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.uw-collection-filter__checkbox {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #aaa;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.uw-collection-filter__value.is-active .uw-collection-filter__checkbox {
+  background: #252525;
+  color: white;
+  border-color: #252525;
+}
+
+.uw-collection-filter__count {
+  margin-left: auto;
+  color: #888;
+}
+
+.uw-collection-filter form label {
+  display: block;
+  margin: 10px 0;
+  font-size: 13px;
+}
+
+.uw-collection-filter form input {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  border: 1px solid #ddd;
+  margin-top: 5px;
+}
+
+.uw-collection-filter form button {
+  padding: 9px 16px;
+  cursor: pointer;
+}
+
+.uw-collection-toolbar {
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.uw-collection-toolbar select {
+  padding: 9px;
+  border: 1px solid #ddd;
+  background: white;
+}
+
+.uw-collection-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.uw-collection-active-filters a {
+  padding: 7px 11px;
+  background: #f3f1ee;
+  color: #333;
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.collection-products {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px 18px;
+}
+
+@media (max-width: 900px) {
+  .uw-collection-page {
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 20px;
+    padding: 20px;
   }
+
+  .collection-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .uw-collection-page {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .collection-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 10px;
+  }
+}
 {% endstylesheet %}
 
 {% schema %}

@@ -1078,6 +1078,100 @@ body.pincode-modal-open {
   overflow: hidden;
 }
 
+/* Predictive search loading skeleton */
+.search-modal__live {
+  min-height: 280px;
+}
+
+.search-modal__live[aria-busy="true"] {
+  cursor: progress;
+}
+
+.search-modal__skeleton {
+  pointer-events: none;
+}
+
+.search-modal__skeleton-image,
+.search-modal__skeleton-line,
+.search-modal__skeleton-button {
+  background: linear-gradient(
+    90deg,
+    #eeeeee 25%,
+    #f7f7f7 50%,
+    #eeeeee 75%
+  );
+  background-size: 200% 100%;
+  animation: uw-search-shimmer 1.4s infinite linear;
+  border-radius: 4px;
+}
+
+.search-modal__skeleton-image {
+  width: 75px;
+  height: 75px;
+  flex-shrink: 0;
+}
+
+.search-modal__skeleton-details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-modal__skeleton-line {
+  width: 85%;
+  height: 12px;
+}
+
+.search-modal__skeleton-line.short {
+  width: 45%;
+}
+
+.search-modal__skeleton-button {
+  width: 100px;
+  height: 28px;
+  margin-top: 3px;
+}
+
+@keyframes uw-search-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-modal__skeleton-image,
+  .search-modal__skeleton-line,
+  .search-modal__skeleton-button {
+    animation: none;
+  }
+}
+.search-modal__skeleton-category-image {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    #eeeeee 25%,
+    #f7f7f7 50%,
+    #eeeeee 75%
+  );
+  background-size: 200% 100%;
+  animation: uw-search-shimmer 1.4s infinite linear;
+}
+
+.search-modal__skeleton .search-modal__skeleton-details {
+  justify-content: center;
+}
+
+.search-modal__skeleton-category-image {
+  pointer-events: none;
+}
+
 /* ---------- TABLET ---------- */
 
 @media (max-width: 1100px) {
