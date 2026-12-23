@@ -711,9 +711,7 @@ body {
 
 .search-modal__live-image {
   display: block;
-  flex: 0 0 86px;
-  width: 86px;
-  height: 86px;
+  flex: 0 0 100px;
   object-fit: cover;
   background: #f5f4f1;
 }
@@ -1170,6 +1168,48 @@ body.pincode-modal-open {
 
 .search-modal__skeleton-category-image {
   pointer-events: none;
+}
+/* Predictive search: both result sections and skeletons */
+
+.search-modal__live-section[hidden],
+.search-modal__live-section[hidden] * {
+  display: none !important;
+}
+
+.search-modal__live-collections,
+.search-modal__live-products {
+  min-width: 0;
+}
+
+.search-modal__skeleton-image,
+.search-modal__skeleton-category-image,
+.search-modal__skeleton-line,
+.search-modal__skeleton-button {
+  background: linear-gradient(
+    90deg,
+    #eeeeee 25%,
+    #f7f7f7 50%,
+    #eeeeee 75%
+  );
+  background-size: 200% 100%;
+  animation: uw-search-shimmer 1.4s infinite linear;
+}
+
+.search-modal__skeleton-category-image {
+  flex: 0 0 58px;
+  width: 58px;
+  height: 58px;
+  border-radius: 4px;
+}
+
+.search-modal__skeleton .search-modal__skeleton-details {
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-modal__skeleton-category-image {
+    animation: none;
+  }
 }
 
 /* ---------- TABLET ---------- */

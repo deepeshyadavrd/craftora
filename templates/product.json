@@ -74,25 +74,32 @@
         "care_instructions": "<h3>Cleaning Technique</h3><p>Use a soft cotton cloth to wipe away dust and dirt from the furniture. Avoid using excess water. If needed, use a slightly damp cloth to gently clean the surface.</p><h3>Avoid Chemicals</h3><p>Avoid using harsh chemicals or cleaning agents, as they may damage the wood's natural finish and durability. Do not use polyurethane paints or coatings on the furniture.</p><h3>Scratch & Burn Remedy</h3><p>Minor scratches, burn marks, residue, and other surface imperfections can be treated using fine-grit sandpaper. After gently sanding the affected area, apply mineral oil to help restore the surface.</p>",
         "returns_cancellations": "<p>Read our returns and cancellations policy before placing your order.</p>",
         "installation_information": "<p>Installation information for products delivered in knocked-down condition.</p>",
-        "customer_support": "<p>Contact our customer support team for assistance with your order.</p>"
+        "customer_support": "<p>Contact our customer support team for assistance with your order.</p>",
+        "show_promo": true,
+        "promo_display": "image",
+        "promo_image": "shopify://shop_images/product_promo_banner.jpg",
+        "promo_heading": "THE XMAS EDIT",
+        "promo_discount": "EXTRA 10% OFF",
+        "promo_message": "An additional 10% off on all furniture.",
+        "promo_note": "Automatically applied at checkout · No code required"
       }
     },
     "frequently_bought_together": {
-  "type": "product-recommendations",
-  "settings": {
-    "heading": "Frequently Bought Together",
-    "intent": "complementary",
-    "products_to_show": 4
-  }
-},
-"similar_products": {
-  "type": "product-recommendations",
-  "settings": {
-    "heading": "You May Also Like",
-    "intent": "related",
-    "products_to_show": 4
-  }
-},
+      "type": "product-recommendations",
+      "settings": {
+        "heading": "Frequently Bought Together",
+        "intent": "complementary",
+        "products_to_show": 4
+      }
+    },
+    "similar_products": {
+      "type": "product-recommendations",
+      "settings": {
+        "heading": "You May Also Like",
+        "intent": "related",
+        "products_to_show": 4
+      }
+    },
     "17973152386440e369": {
       "type": "apps",
       "blocks": {

@@ -269,7 +269,10 @@
         <div class="search-modal__live-heading">
           <h3>Search Results</h3>
         </div>
-      
+        <section class="search-modal__live-section" data-search-live-hot-section hidden>
+          <h3>Hot Searches</h3>
+          <div class="search-modal__keywords" data-search-live-hot></div>
+        </section>
         <section class="search-modal__live-section" data-search-collections-section hidden>
           <h3>Categories</h3>
           <div class="search-modal__live-collections" data-search-collections></div>
@@ -308,6 +311,11 @@
       const emptyMessage = section.querySelector('[data-search-empty]');
       const viewAll = section.querySelector('[data-search-view-all]');
 
+      const liveHotSection = section.querySelector('[data-search-live-hot-section]');
+      const liveHotResults = section.querySelector('[data-search-live-hot]');
+      const defaultHotContainer = defaultContent.querySelector('.search-modal__keywords');
+      const HOT_SEARCH_STORAGE_KEY = 'uw_hot_searches_v1';
+
       if (!modal || !input) return;
 
       let searchTimer;
@@ -316,13 +324,153 @@
       function showDefaultContent() {
         defaultContent.hidden = false;
         liveContent.hidden = true;
+      
         results.replaceChildren();
         collectionResults.replaceChildren();
+        liveHotResults.replaceChildren();
+      
+        liveHotSection.hidden = true;
         collectionsSection.hidden = true;
         productsSection.hidden = true;
         emptyMessage.hidden = true;
         viewAll.hidden = true;
+      
+        liveContent.setAttribute('aria-busy', 'false');
+      
+        refreshDefaultHotSearches();
       }
+
+      function normalizeSearchTerm(term) {
+        return term.trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+      
+      function getStoredHotSearches() {
+        try {
+          const stored = JSON.parse(
+            localStorage.getItem(HOT_SEARCH_STORAGE_KEY) || '[]'
+          );
+      
+          return Array.isArray(stored) ? stored : [];
+        } catch (error) {
+          return [];
+        }
+      }
+      
+      function recordSearchTerm(term) {
+        const value = term.trim().replace(/\s+/g, ' ');
+      
+        if (value.length < 3) return;
+      
+        try {
+          const searches = getStoredHotSearches();
+          const normalized = normalizeSearchTerm(value);
+      
+          const existing = searches.find(
+            item => normalizeSearchTerm(item.term) === normalized
+          );
+      
+          if (existing) {
+            existing.count = (existing.count || 0) + 1;
+            existing.term = value;
+            existing.lastSearched = Date.now();
+          } else {
+            searches.push({
+              term: value,
+              count: 1,
+              lastSearched: Date.now()
+            });
+          }
+      
+          searches.sort((a, b) =>
+            (b.count - a.count) ||
+            (b.lastSearched - a.lastSearched)
+          );
+      
+          localStorage.setItem(
+            HOT_SEARCH_STORAGE_KEY,
+            JSON.stringify(searches.slice(0, 12))
+          );
+      
+          refreshDefaultHotSearches();
+        } catch (error) {
+          // Search still works if browser storage is unavailable.
+        }
+      }
+      
+      function createHotSearchButton(term) {
+        const button = document.createElement('button');
+      
+        button.type = 'button';
+        button.dataset.searchKeyword = term;
+        button.textContent = term;
+      
+        button.addEventListener('click', () => {
+          input.value = term;
+          recordSearchTerm(term);
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.focus();
+        });
+      
+        return button;
+      }
+      
+      function refreshDefaultHotSearches() {
+        if (!defaultHotContainer) return;
+      
+        defaultHotContainer
+          .querySelectorAll('[data-local-hot]')
+          .forEach(button => button.remove());
+      
+        const existingTerms = new Set(
+          Array.from(defaultHotContainer.querySelectorAll('[data-search-keyword]'))
+            .map(button => normalizeSearchTerm(button.dataset.searchKeyword))
+        );
+      
+        getStoredHotSearches().forEach(item => {
+          const normalized = normalizeSearchTerm(item.term);
+      
+          if (existingTerms.has(normalized)) return;
+      
+          const button = createHotSearchButton(item.term);
+          button.dataset.localHot = 'true';
+      
+          defaultHotContainer.appendChild(button);
+          existingTerms.add(normalized);
+        });
+      }
+      
+      function renderMatchingHotSearches(query) {
+        liveHotResults.replaceChildren();
+      
+        const normalizedQuery = normalizeSearchTerm(query);
+        const terms = new Map();
+      
+        defaultContent
+          .querySelectorAll('[data-search-keyword]')
+          .forEach(button => {
+            const term = button.dataset.searchKeyword.trim();
+      
+            if (normalizeSearchTerm(term).includes(normalizedQuery)) {
+              terms.set(normalizeSearchTerm(term), term);
+            }
+          });
+      
+        getStoredHotSearches().forEach(item => {
+          const term = item.term;
+      
+          if (normalizeSearchTerm(term).includes(normalizedQuery)) {
+            terms.set(normalizeSearchTerm(term), term);
+          }
+        });
+      
+        terms.forEach(term => {
+          liveHotResults.appendChild(createHotSearchButton(term));
+        });
+      
+        liveHotSection.hidden = terms.size === 0;
+      
+        return terms.size;
+      } 
 
       function openSearch() {
         modal.classList.add('is-open');
@@ -368,26 +516,21 @@
         }).format(Number(value) / 100);
       }
 
+      
       function createProductCard(product) {
-        const availableVariant = product.variants?.find(
-          variant => variant.available && variant.id
-        );
-      
-        // Do not display products without an available variant.
-        if (!availableVariant) return null;
-      
-        const productUrl = `${product.url}${product.url.includes('?') ? '&' : '?'}variant=${availableVariant.id}`;
+        // Hide products that are unavailable.
+        if (!product.available) return null;
       
         const card = document.createElement('article');
         card.className = 'search-modal__live-product';
       
         const link = document.createElement('a');
-        link.href = productUrl;
+        link.href = product.url;
         link.className = 'search-modal__live-image';
       
-        if (product.featured_image) {
+        if (product.featured_image || product.image) {
           const image = document.createElement('img');
-          image.src = product.featured_image;
+          image.src = product.featured_image?.url || product.image;
           image.alt = product.title;
           image.loading = 'lazy';
           link.appendChild(image);
@@ -397,13 +540,18 @@
         details.className = 'search-modal__live-details';
       
         const title = document.createElement('a');
-        title.href = productUrl;
+        title.href = product.url;
         title.className = 'search-modal__live-title';
         title.textContent = product.title;
       
         const price = document.createElement('span');
         price.className = 'search-modal__live-price';
-        price.textContent = formatPrice(availableVariant.price);
+      
+        // Predictive search price is already in currency units.
+        price.textContent = new Intl.NumberFormat(undefined, {
+          style: 'currency',
+          currency: '{{ cart.currency.iso_code | default: shop.currency }}'
+        }).format(Number(product.price));
       
         details.append(title, price);
         card.append(link, details);
@@ -416,9 +564,30 @@
         addButton.addEventListener('click', async () => {
           addButton.disabled = true;
           addButton.textContent = 'Adding...';
-      
+        
           try {
-            const response = await fetch('{{ routes.cart_add_url }}.js', {
+            // Fetch complete product data to get its variants.
+            const productResponse = await fetch(
+              '{{ routes.root_url }}products/' +
+              encodeURIComponent(product.handle) + '.js'
+            );
+          
+            if (!productResponse.ok) {
+              throw new Error('Unable to load product variants');
+            }
+          
+            const fullProduct = await productResponse.json();
+          
+            const availableVariant = fullProduct.variants?.find(
+              variant => variant.available && variant.id
+            );
+          
+            if (!availableVariant) {
+              throw new Error('No available variant');
+            }
+          
+            // Add the first available variant to cart.
+            const cartResponse = await fetch('{{ routes.cart_add_url }}.js', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
@@ -429,12 +598,16 @@
                 quantity: 1
               })
             });
-      
-            if (!response.ok) throw new Error('Unable to add product');
-      
+          
+            if (!cartResponse.ok) {
+              throw new Error('Unable to add product');
+            }
+          
             addButton.textContent = 'Added';
             document.dispatchEvent(new CustomEvent('cart:refresh'));
+          
           } catch (error) {
+            console.error('Search add-to-cart error:', error);
             addButton.disabled = false;
             addButton.textContent = 'Try again';
           }
@@ -469,7 +642,6 @@
         results.replaceChildren();
         collectionResults.replaceChildren();
       
-        // Show both sections while loading.
         productsSection.hidden = false;
         collectionsSection.hidden = false;
         emptyMessage.hidden = true;
@@ -478,6 +650,7 @@
         // Product skeletons.
         for (let i = 0; i < 3; i++) {
           const skeleton = document.createElement('article');
+      
           skeleton.className =
             'search-modal__live-product search-modal__skeleton';
       
@@ -496,6 +669,7 @@
         // Category skeletons.
         for (let i = 0; i < 4; i++) {
           const skeleton = document.createElement('div');
+      
           skeleton.className =
             'search-modal__live-collection search-modal__skeleton';
       
@@ -528,7 +702,10 @@
         defaultContent.hidden = true;
         liveContent.hidden = false;
       
-        // Show skeleton immediately while the request is pending.
+        // Show only matching hot searches during a live search.
+        renderMatchingHotSearches(query);
+      
+        // Show both product and category skeletons.
         showSearchSkeleton();
       
         searchTimer = setTimeout(async () => {
@@ -538,74 +715,105 @@
               + '&resources[type]=product,collection'
               + '&resources[limit]=6'
               + '&resources[limit_scope]=each';
-          
+      
             const response = await fetch(url);
-          
+      
             if (!response.ok) {
               throw new Error('Search request failed');
             }
-          
+      
             const data = await response.json();
-          
+      
             if (currentRequest !== requestNumber) return;
-          
+      
             const products = data.resources?.results?.products || [];
             const collections = data.resources?.results?.collections || [];
-          
+      
             results.replaceChildren();
             collectionResults.replaceChildren();
-          
-            // Only render products that have an available variant.
+      
+            // Render available products.
             let availableProductCount = 0;
-          
+      
             products.forEach(product => {
               const card = createProductCard(product);
-            
+      
               if (card) {
                 results.appendChild(card);
                 availableProductCount++;
               }
             });
-          
+      
+            // Render categories independently.
             collections.forEach(collection => {
-              collectionResults.appendChild(createCollectionCard(collection));
+              collectionResults.appendChild(
+                createCollectionCard(collection)
+              );
             });
-          
-            collectionsSection.hidden = collections.length === 0;
+      
+            // Show both sections when both contain results.
             productsSection.hidden = availableProductCount === 0;
-          
+            collectionsSection.hidden = collections.length === 0;
+      
+            // Re-render matching hot searches.
+            const matchingHotCount = renderMatchingHotSearches(query);
+      
+            // Show no-results only when nothing matched.
+            const hasResults =
+              availableProductCount > 0 ||
+              collections.length > 0 ||
+              matchingHotCount > 0;
+      
             emptyMessage.textContent =
-              'No matching available products or categories found. Try another search.';
-          
-            emptyMessage.hidden =
-              availableProductCount > 0 || collections.length > 0;
-          
+              'No matching products or categories found. Try another search.';
+      
+            emptyMessage.hidden = hasResults;
+      
             viewAll.href =
               '{{ routes.search_url }}?q=' + encodeURIComponent(query);
-          
-            viewAll.hidden = false;
-          
+      
+            viewAll.hidden =
+              availableProductCount === 0 && collections.length === 0;
+      
             liveContent.setAttribute('aria-busy', 'false');
-          
+      
           } catch (error) {
             if (currentRequest !== requestNumber) return;
-          
+      
             results.replaceChildren();
             collectionResults.replaceChildren();
-          
+      
             productsSection.hidden = true;
             collectionsSection.hidden = true;
-          
+      
             emptyMessage.textContent =
               'Unable to load suggestions. Please try again.';
-          
+      
             emptyMessage.hidden = false;
             viewAll.hidden = true;
-          
+      
             liveContent.setAttribute('aria-busy', 'false');
           }
         }, 250);
       });
+      // Record searches submitted through the search form.
+if (input.form) {
+  input.form.addEventListener('submit', () => {
+    recordSearchTerm(input.value);
+  });
+}
+
+// Record searches when visitors select a product/category
+// or click View All.
+liveContent.addEventListener('click', event => {
+  if (
+    event.target.closest(
+      '.search-modal__live-product a, .search-modal__live-collection, [data-search-view-all]'
+    )
+  ) {
+    recordSearchTerm(input.value);
+  }
+});
     })();
   </script>
 {% endif %}

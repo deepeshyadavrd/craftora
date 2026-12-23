@@ -158,15 +158,59 @@
       {% endif %}
       <h1 data-dynamic-product-title>{{ product.title }}</h1>
 
-      <div class="uw-product__price" data-product-price>
-        {{ current_variant.price | money }}
-      </div>
+      {% assign compare_at = current_variant.compare_at_price | default: 0 %}
+      {% assign saving_amount = 0 %}
+      {% assign saving_percent = 0 %}
 
-      {% if product.description != blank %}
+      {% if compare_at > current_variant.price %}
+        {% assign saving_amount = compare_at | minus: current_variant.price %}
+        {% assign saving_percent = saving_amount | times: 100.0 | divided_by: compare_at | round %}
+      {% endif %}
+
+      <div class="uw-product__pricing" data-product-pricing>
+        <div class="uw-product__price-line">
+          <span class="uw-product__price" data-product-price>
+            {{ current_variant.price | money }}
+          </span>
+
+          <span
+            class="uw-product__compare-price"
+            data-compare-price
+            {% unless compare_at > current_variant.price %}hidden{% endunless %}
+          >
+            {{ current_variant.compare_at_price | money }}
+          </span>
+        </div>
+
+        <div
+          class="uw-product__savings"
+          data-product-savings
+          {% unless compare_at > current_variant.price %}hidden{% endunless %}
+        >
+          You save <span data-savings-amount>{{ saving_amount | money }}</span>
+          (<span data-savings-percent>{{ saving_percent }}</span>% off)
+        </div>
+      </div>
+      {% assign promo_image = shop.metafields.custom.promo_banner_image.value %}
+
+{% if promo_image != blank %}
+  <div class="uw-product__promo uw-product__promo--image">
+    {{
+      promo_image
+      | image_url: width: 1400
+      | image_tag:
+        loading: 'lazy',
+        class: 'uw-product__promo-image',
+        alt: promo_image.alt
+    }}
+  </div>
+{% endif %}
+
+      {% comment %} {% if product.description != blank %}
         <div class="uw-product__description">
           {{ product.description }}
         </div>
-      {% endif %}
+      {% endif %} {% endcomment %}
 
       {% form 'product', product, class: 'uw-product__form' %}
 
@@ -349,70 +393,84 @@
           </details>
         {% endif %}
       
-        {% if section.settings.care_instructions != blank %}
-          <details class="uw-product__accordion">
-            <summary>Care Instructions</summary>
-            <div class="uw-product__accordion-content">
-              {{ section.settings.care_instructions }}
-            </div>
-          </details>
-        {% endif %}
-        {% assign has_warranty = false %}
-        {% for variant in product.variants %}
-          {% if variant.metafields.custom.warranty.value != blank %}
-            {% assign has_warranty = true %}
-            {% break %}
-          {% endif %}
-        {% endfor %}
-        {% if has_warranty %}
-          <details class="uw-product__accordion">
-            <summary>Warranty & Installation</summary>
-            <div class="uw-product__accordion-content">
-              <p>
-                This product comes with a warranty of
-                <strong data-spec-warranty>—</strong>.
-              </p>
         
-              {{ section.settings.warranty_information }}
-            </div>
-          </details>
-        {% endif %}
-      
-        {% if product.metafields.custom.requires_installation.value == true and section.settings.installation_information != blank %}
-          <details class="uw-product__accordion">
-            <summary>Installation Information</summary>
-            <div class="uw-product__accordion-content">
-              {{ section.settings.installation_information }}
-            </div>
-          </details>
-        {% endif %}
-      
-        {% if section.settings.returns_cancellations != blank %}
-          <details class="uw-product__accordion">
-            <summary>Returns & Cancellations</summary>
-            <div class="uw-product__accordion-content">
-              {{ section.settings.returns_cancellations }}
-            </div>
-          </details>
-        {% endif %}
-      
-        {% if product.metafields.custom.quality_promise != blank %}
-          <details class="uw-product__accordion">
-            <summary>Our Quality Promise</summary>
-            <div class="uw-product__accordion-content">
-              {{ product.metafields.custom.quality_promise | metafield_tag }}
-            </div>
-          </details>
-        {% endif %}
-      
-        {% if section.settings.customer_support != blank %}
-          <details class="uw-product__accordion">
-            <summary>Customer Support</summary>
-            <div class="uw-product__accordion-content">
-              {{ section.settings.customer_support }}
-            </div>
-          </details>
-        {% endif %}
+{% assign care_info = shop.metafields.custom.care_instructions %}
+{% if care_info != blank %}
+  <details class="uw-product__accordion">
+    <summary>Care Instructions</summary>
+    <div class="uw-product__accordion-content">
+      {{ care_info | metafield_tag }}
+    </div>
+  </details>
+{% endif %}
+
+{% assign warranty_info = product.metafields.custom.warranty_information %}
+{% assign has_warranty = false %}
+
+{% for variant in product.variants %}
+  {% if variant.metafields.custom.warranty.value != blank %}
+    {% assign has_warranty = true %}
+    {% break %}
+  {% endif %}
+{% endfor %}
+
+{% if has_warranty or warranty_info != blank %}
+  <details class="uw-product__accordion">
+    <summary>Warranty & Installation</summary>
+    <div class="uw-product__accordion-content">
+      {% if has_warranty %}
+        <p>
+          This product comes with a warranty of
+          <strong data-spec-warranty>—</strong>.
+        </p>
+      {% endif %}
+
+      {% if warranty_info != blank %}
+        {{ warranty_info | metafield_tag }}
+      {% endif %}
+    </div>
+  </details>
+{% endif %}
+
+{% assign installation_info = shop.metafields.custom.installation_information %}
+{% if product.metafields.custom.requires_installation.value == true and installation_info != blank %}
+  <details class="uw-product__accordion">
+    <summary>Installation Information</summary>
+    <div class="uw-product__accordion-content">
+      {{ installation_info | metafield_tag }}
+    </div>
+  </details>
+{% endif %}
+
+{% assign returns_info = shop.metafields.custom.returns_cancellations %}
+{% if returns_info != blank %}
+  <details class="uw-product__accordion">
+    <summary>Returns & Cancellations</summary>
+    <div class="uw-product__accordion-content">
+      {{ returns_info | metafield_tag }}
+    </div>
+  </details>
+{% endif %}
+
+{% if product.metafields.custom.quality_promise != blank %}
+  <details class="uw-product__accordion">
+    <summary>Our Quality Promise</summary>
+    <div class="uw-product__accordion-content">
+      {{ product.metafields.custom.quality_promise | metafield_tag }}
+    </div>
+  </details>
+{% endif %}
+
+{% assign support_info = shop.metafields.custom.customer_support %}
+{% if support_info != blank %}
+  <details class="uw-product__accordion">
+    <summary>Customer Support</summary>
+    <div class="uw-product__accordion-content">
+      {{ support_info | metafield_tag }}
+    </div>
+  </details>
+{% endif %}
+
       
       </div>
 
@@ -449,6 +507,10 @@
       const optionGroups = [...root.querySelectorAll('[data-option-position]')];
       const variantInput = root.querySelector('[data-variant-id]');
       const priceElement = root.querySelector('[data-product-price]');
+      const comparePriceElement = root.querySelector('[data-compare-price]');
+      const savingsElement = root.querySelector('[data-product-savings]');
+      const savingsAmountElement = root.querySelector('[data-savings-amount]');
+      const savingsPercentElement = root.querySelector('[data-savings-percent]');
       const addButton = root.querySelector('[data-add-button]');
       {% comment %} const finishInput = root.querySelector('[data-finish-input]'); {% endcomment %}
       const finishLabel = root.querySelector('[data-finish-label]');
@@ -672,24 +734,50 @@
         if (!variant) {
           variantInput.value = '';
           priceElement.textContent = 'Unavailable combination';
+        
+          comparePriceElement.hidden = true;
+          savingsElement.hidden = true;
+        
           addButton.disabled = true;
           addButton.textContent = 'Unavailable';
           return;
         }
+        
         updateVariantSpecs(variant);
         variantInput.value = variant.id;
+        
         priceElement.textContent = formatMoney(variant.price);
+        
+        if (
+          variant.compare_at_price &&
+          variant.compare_at_price > variant.price
+        ) {
+          const savingAmount = variant.compare_at_price - variant.price;
+          const savingPercent = Math.round(
+            (savingAmount / variant.compare_at_price) * 100
+          );
+        
+          comparePriceElement.textContent = formatMoney(variant.compare_at_price);
+          comparePriceElement.hidden = false;
+        
+          savingsAmountElement.textContent = formatMoney(savingAmount);
+          savingsPercentElement.textContent = savingPercent;
+          savingsElement.hidden = false;
+        } else {
+          comparePriceElement.hidden = true;
+          savingsElement.hidden = true;
+        }
 
         addButton.disabled = !variant.available;
         addButton.textContent = variant.available ? 'Add to Cart' : 'Sold Out';
 
         updateGallery(variant);
 
-        if (variant.compare_at_price && variant.compare_at_price > variant.price) {
+        {% comment %} if (variant.compare_at_price && variant.compare_at_price > variant.price) {
           priceElement.dataset.compareAt = formatMoney(variant.compare_at_price);
         } else {
           delete priceElement.dataset.compareAt;
-        }
+        } {% endcomment %}
 
         const url = new URL(window.location.href);
         url.searchParams.set('variant', variant.id);
@@ -1237,23 +1325,23 @@ productObserver.observe(document.body, {
       aspect-ratio: 1;
       object-fit: cover;
     }
-    #uw-product-{{ section.id }} .uw-product__category {
+    {% comment %} #uw-product-{{ section.id }} .uw-product__category {
       margin: 0 0 8px;
       color: #8a735e;
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 1px;
       text-transform: uppercase;
-    }
+    } {% endcomment %}
     #uw-product-{{ section.id }} .uw-product__details {
       min-width: 0;
       max-width: 100%;
     }
-    #uw-product-{{ section.id }} .uw-product__details h1 {
+    {% comment %} #uw-product-{{ section.id }} .uw-product__details h1 {
       margin: 0 0 12px;
       font-size: 26px;
       line-height: 1.25;
-    }
+    } {% endcomment %}
 
     #uw-product-{{ section.id }} .uw-product__price {
       margin-bottom: 18px;
@@ -1387,6 +1475,82 @@ productObserver.observe(document.body, {
       margin-top: 12px;
     }
 
+/* =========================================
+   URBANWOOD PREMIUM PRODUCT PRICING
+========================================= */
+
+#uw-product-{{ section.id }} .uw-product__category {
+  margin-bottom: 12px;
+  color: #967653;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+#uw-product-{{ section.id }} .uw-product__details h1 {
+  margin: 0 0 18px;
+  color: #29251f;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+
+#uw-product-{{ section.id }} .uw-product__pricing {
+  margin: 0 0 20px;
+}
+
+#uw-product-{{ section.id }} .uw-product__price-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#uw-product-{{ section.id }} .uw-product__price {
+  margin: 0;
+  color: #29251f;
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+
+#uw-product-{{ section.id }} .uw-product__compare-price {
+  color: #999087;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+#uw-product-{{ section.id }} .uw-product__compare-price[hidden],
+#uw-product-{{ section.id }} .uw-product__savings[hidden] {
+  display: none;
+}
+
+#uw-product-{{ section.id }} .uw-product__savings {
+  margin-top: 7px;
+  color: #63744e;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+}
+
+#uw-product-{{ section.id }} .uw-product__promo--image {
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  overflow: hidden;
+}
+
+#uw-product-{{ section.id }} .uw-product__promo-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 3px;
+}
+
     @media (max-width: 768px) {
       #uw-product-{{ section.id }} {
         padding: 20px 2px;
@@ -1420,16 +1584,62 @@ productObserver.observe(document.body, {
       #uw-product-{{ section.id }} .uw-product__thumbnail {
         flex: 0 0 76px;
       }
-      #uw-product-{{ section.id }} .uw-product__details {
-        padding: 5px 10px;
-      }
+      
       #uw-product-{{ section.id }} .uw-product__details h1 {
-        font-size: 18px;
+        margin-bottom: 13px;
+        font-size: 25px;
+        line-height: 1.22;
+        letter-spacing: -0.3px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__pricing {
+        margin-bottom: 16px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__price-line {
+        gap: 9px;
       }
 
       #uw-product-{{ section.id }} .uw-product__price {
-        font-size: 21px;
+        font-size: 23px;
       }
+
+      #uw-product-{{ section.id }} .uw-product__compare-price {
+        font-size: 14px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__savings {
+        margin-top: 6px;
+        font-size: 11px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo {
+        margin-bottom: 16px;
+        {% comment %} padding: 13px 14px; {% endcomment %}
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo-heading {
+        gap: 6px;
+        margin-bottom: 7px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo-label {
+        font-size: 9px;
+        letter-spacing: 1.4px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo-discount {
+        font-size: 10px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo p {
+        font-size: 15px;
+      }
+
+      #uw-product-{{ section.id }} .uw-product__promo-note {
+        font-size: 10px;
+      }
+
       #uw-product-{{ section.id }} .uw-product__gallery {
         position: static;
       }
