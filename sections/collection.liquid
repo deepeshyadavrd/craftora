@@ -5,12 +5,51 @@
   https://shopify.dev/docs/storefronts/themes/architecture/templates/collection
 {% endcomment %}
 
-<h1>{{ collection.title }}</h1>
-<div class="uw-collection-page">
+<div class="uw-collection-header full-width">
+  <nav class="uw-collection-breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ routes.root_url }}">Home</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ routes.collections_url }}">Collections</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ collection.title | escape }}</span>
+  </nav>
 
-  <aside class="uw-collection-filters" aria-label="Product filters">
+  <h1>{{ collection.title | escape }}</h1>
+</div>
+<div class="uw-collection-page full-width">
+  {% assign related_collections = collection.metafields.custom.related_collections.value %}
+
+{% if related_collections != blank %}
+  <nav class="uw-collection-categories" aria-label="Related categories">
+    {% for related_collection in related_collections %}
+      <a href="{{ related_collection.url }}" class="uw-collection-category">
+        <div class="uw-collection-category__image">
+          {% if related_collection.featured_image != blank %}
+            {{
+              related_collection.featured_image
+              | image_url: width: 240
+              | image_tag:
+                loading: 'lazy',
+                widths: '120, 180, 240',
+                alt: related_collection.title
+            }}
+          {% endif %}
+        </div>
+        <span>{{ related_collection.title | escape }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+{% endif %}
+    <aside
+      class="uw-collection-filters"
+      id="uw-collection-filters"
+      aria-label="Product filters"
+    >
     <div class="uw-collection-filters__heading">
       <h2>Filters</h2>
+      <button type="button" id="uw-filter-close" aria-label="Close filters">
+        ✕
+      </button>
       {% if collection.filters.size > 0 %}
         <a href="{{ collection.url }}">Clear all</a>
       {% endif %}
@@ -88,38 +127,74 @@
         </div>
       </details>
     {% endfor %}
-  </aside>
+    <details class="uw-collection-filter" open data-wood-filter-group="type">
+      <summary>Wood Type</summary>
+      <div class="uw-collection-filter__values" data-wood-filter-options="type">
+        <span>Loading options...</span>
+      </div>
+    </details>
 
+    <details class="uw-collection-filter" open data-wood-filter-group="finish">
+      <summary>Wood Finish</summary>
+      <div class="uw-collection-filter__values" data-wood-filter-options="finish">
+        <span>Loading options...</span>
+      </div>
+    </details>
+  </aside>
+  <button
+    type="button"
+    class="uw-collection-drawer-overlay"
+    id="uw-filter-overlay"
+    aria-label="Close filters"
+    tabindex="-1"
+  ></button>
   <div class="uw-collection-results">
 
     <div class="uw-collection-toolbar">
-      <span>{{ collection.products_count }} products</span>
-
-      <form method="get" action="{{ collection.url }}">
-        {% for filter in collection.filters %}
-          {% unless filter.type == 'price_range' %}
-            {% for filter_value in filter.active_values %}
-              <input
-                type="hidden"
-                name="{{ filter_value.param_name }}"
-                value="{{ filter_value.value | escape }}"
-              >
-            {% endfor %}
-          {% endunless %}
-        {% endfor %}
-
-        <label for="uw-collection-sort">Sort by</label>
-        <select id="uw-collection-sort" name="sort_by" onchange="this.form.submit()">
-          {% for option in collection.sort_options %}
-            <option
-              value="{{ option.value }}"
-              {% if option.value == collection.sort_by %}selected{% endif %}
-            >
-              {{ option.name | escape }}
-            </option>
+      <span class="uw-collection-count">
+        {{ collection.products_count }} products
+      </span>
+    
+      <div class="uw-collection-toolbar__actions">
+        <button
+          type="button"
+          class="uw-collection-filter-trigger"
+          id="uw-filter-open"
+          aria-controls="uw-collection-filters"
+          aria-expanded="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          Filter
+        </button>
+    
+        <form method="get" action="{{ collection.url }}" class="uw-collection-sort">
+          {% for filter in collection.filters %}
+            {% unless filter.type == 'price_range' %}
+              {% for filter_value in filter.active_values %}
+                <input
+                  type="hidden"
+                  name="{{ filter_value.param_name }}"
+                  value="{{ filter_value.value | escape }}"
+                >
+              {% endfor %}
+            {% endunless %}
           {% endfor %}
-        </select>
-      </form>
+    
+          <label for="uw-collection-sort">Sort</label>
+          <select id="uw-collection-sort" name="sort_by" onchange="this.form.submit()">
+            {% for option in collection.sort_options %}
+              <option
+                value="{{ option.value }}"
+                {% if option.value == collection.sort_by %}selected{% endif %}
+              >
+                {{ option.name | escape }}
+              </option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
     </div>
 
     {% if collection.filters.size > 0 %}
@@ -148,6 +223,10 @@
     {% endif %}
 <div class="collection-products">
   {% paginate collection.products by 20 %}
+    <span
+      hidden
+      data-collection-page-count="{{ paginate.pages }}"
+    ></span>
     {% for product in collection.products %}
       {% assign available_variants = product.variants | where: 'available', true %}
 {% assign variant_selection = collection.metafields.custom.default_variant_selection.value %}
@@ -180,26 +259,175 @@
   {% assign default_variant = blank %}
 {% endif %}
     
-      {% if default_variant != blank %}
-        {% assign default_variant_url = product.url | append: '?variant=' | append: default_variant.id %}
-        {% assign card_image = default_variant.featured_image | default: product.featured_image %}
-      <div class="collection-product">
-        {% if card_image != blank %}
-          {% render 'image',
-            class: 'collection-product__image',
-            image: card_image,
-            url: default_variant_url,
-            width: 400,
-            height: 400,
-            crop: 'center'
-          %}
-        {% endif %}
-        <div class="collection-product__content">
-          <p>{{ product.title | escape | link_to: default_variant_url }}</p>
-          <p>{{ default_variant.price | money }}</p>
-        </div>
-      </div>
+{% if default_variant != blank %}
+  {% assign default_variant_url = product.url | append: '?variant=' | append: default_variant.id %}
+  {% assign card_image = default_variant.featured_image | default: product.featured_image %}
+
+  {% assign finish_option_position = 0 %}
+  {% assign finish_option_name = blank %}
+  {% assign finish_option_values = blank %}
+
+  {% for option in product.options_with_values %}
+    {% assign normalized_name = option.name | downcase %}
+    {% if normalized_name contains 'finish' or normalized_name contains 'wood' %}
+      {% assign finish_option_position = forloop.index0 %}
+      {% assign finish_option_name = option.name %}
+      {% assign finish_option_values = option.values %}
+      {% break %}
     {% endif %}
+  {% endfor %}
+
+  {% assign finish_option_number = finish_option_position | plus: 1 %}
+  {% assign finish_option_key = 'option' | append: finish_option_number %}
+  {% assign has_discount = false %}
+
+  {% if default_variant.compare_at_price > default_variant.price %}
+    {% assign has_discount = true %}
+    {% assign discount_amount = default_variant.compare_at_price | minus: default_variant.price %}
+    {% assign discount_percent = discount_amount | times: 100.0 | divided_by: default_variant.compare_at_price | round %}
+  {% endif %}
+
+  <div
+    class="collection-product"
+    data-collection-product
+    data-default-variant-id="{{ default_variant.id }}"
+    data-finish-index="{{ finish_option_position }}"
+    data-currency="{{ cart.currency.iso_code }}"
+  >
+    <script type="application/json" data-product-variants>
+      {{ product.variants | json }}
+    </script>
+
+    {% if card_image != blank %}
+      {% render 'image',
+        class: 'collection-product__image',
+        image: card_image,
+        url: default_variant_url,
+        width: 800
+      %}
+    {% endif %}
+
+    <div class="collection-product__content">
+
+      <div class="collection-product__details">
+        <div class="collection-product__info">
+
+          <p class="collection-product__title">
+            {{ product.title | escape | link_to: default_variant_url }}
+          </p>
+
+          <div class="collection-product__rating">
+            <div
+              class="jdgm-widget jdgm-preview-badge"
+              data-id="{{ product.id }}"
+              data-auto-install="false"
+            >
+              {{ product.metafields.judgeme.badge }}
+            </div>
+          </div>
+
+          <div class="collection-product__pricing">
+            <span class="collection-product__price">
+              {{ default_variant.price | money }}
+            </span>
+
+            {% if has_discount %}
+              <span class="collection-product__compare">
+                {{ default_variant.compare_at_price | money }}
+              </span>
+
+              <span class="collection-product__discount">
+                {{ discount_percent }}% OFF
+              </span>
+            {% endif %}
+          </div>
+
+        </div>
+
+        {% if finish_option_position > 0 or finish_option_name != blank %}
+          <div class="collection-product__finishes">
+            <div class="collection-product__swatches">
+              {% for finish_value in finish_option_values %}
+                {% assign finish_available = false %}
+                {% assign finish_variant = blank %}
+          
+                {% for variant in available_variants %}
+                  {% if variant[finish_option_key] == finish_value %}
+                    {% assign same_configuration = true %}
+          
+                    {% for option_index in (0..2) %}
+                      {% if option_index != finish_option_position %}
+                        {% if variant.options[option_index] != default_variant.options[option_index] %}
+                          {% assign same_configuration = false %}
+                        {% endif %}
+                      {% endif %}
+                    {% endfor %}
+          
+                    {% if same_configuration %}
+                      {% assign finish_variant = variant %}
+                      {% assign finish_available = true %}
+                      {% break %}
+                    {% endif %}
+                  {% endif %}
+                {% endfor %}
+          
+                {% if finish_variant == blank %}
+                  {% for variant in available_variants %}
+                    {% if variant[finish_option_key] == finish_value %}
+                      {% assign finish_variant = variant %}
+                      {% assign finish_available = true %}
+                      {% break %}
+                    {% endif %}
+                  {% endfor %}
+                {% endif %}
+          
+                {% if finish_available and finish_variant != blank %}
+                  {% assign finish_image = finish_variant.featured_image | default: product.featured_image %}
+          
+                  <button
+                    type="button"
+                    class="collection-product__swatch"
+                    data-finish-swatch
+                    data-finish="{{ finish_value | escape }}"
+                    data-image-src="{{ finish_image | image_url: width: 800 }}"
+                    aria-label="{{ finish_value | escape }}"
+                    aria-pressed="{% if default_variant[finish_option_key] == finish_value %}true{% else %}false{% endif %}"
+                    title="{{ finish_value | escape }}"
+                  >
+                    {% if finish_image != blank %}
+                      {{
+                        finish_image
+                        | image_url: width: 80
+                        | image_tag:
+                          loading: 'lazy',
+                          width: 36,
+                          height: 36,
+                          alt: finish_value
+                      }}
+                    {% endif %}
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+
+      </div>
+
+      <button
+        type="button"
+        class="collection-product__add-button"
+        data-add-to-cart
+        data-variant-id="{{ default_variant.id }}"
+      >
+        Add to Cart
+      </button>
+
+      <span class="collection-product__cart-message" aria-live="polite"></span>
+
+    </div>
+  </div>
+{% endif %}
     {% endfor %}
 
     {{ paginate | default_pagination }}
@@ -261,7 +489,13 @@
   padding: 6px 0;
   font-size: 13px;
 }
-
+.uw-collection-filter__value input[data-wood-group] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
 .uw-collection-filter__checkbox {
   width: 16px;
   height: 16px;
@@ -333,32 +567,1368 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 25px 18px;
 }
+.uw-collection-categories {
+  display: flex;
+  grid-column: 1 / -1;
+  width: 100%;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 5px 0 18px;
+  margin-bottom: 10px;
+  scrollbar-width: none;
+}
+.uw-collection-categories::-webkit-scrollbar {
+  display: none;
+}
 
-@media (max-width: 900px) {
-  .uw-collection-page {
-    grid-template-columns: 210px minmax(0, 1fr);
-    gap: 20px;
-    padding: 20px;
-  }
+.uw-collection-category {
+  flex: 0 0 90px;
+  text-align: center;
+  text-decoration: none;
+  color: inherit;
+}
 
+.uw-collection-category__image {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 9px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #f5f3f0;
+}
+
+.uw-collection-category__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.uw-collection-category span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uw-collection-toolbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.uw-collection-filter-trigger {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  background: transparent;
+  border: 1px solid #dedbd6;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.uw-collection-filter-trigger svg {
+  width: 17px;
+  height: 17px;
+}
+
+#uw-filter-close {
+  display: none;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.uw-collection-drawer-overlay {
+  display: none;
+}
+/* ========================================
+   URBANWOOD COLLECTION DESIGN
+======================================== */
+
+.uw-collection-header {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 28px 30px 8px;
+  box-sizing: border-box;
+}
+
+.uw-collection-breadcrumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 13px;
+  color: #85817b;
+  font-size: 11px;
+  letter-spacing: 0.025em;
+}
+
+.uw-collection-breadcrumb a {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.uw-collection-breadcrumb a:hover {
+  color: #222;
+}
+
+.uw-collection-breadcrumb [aria-current="page"] {
+  color: #38342f;
+}
+
+.uw-collection-header h1 {
+  margin: 0;
+  color: #26231f;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+/* Main collection container */
+.uw-collection-page {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Category navigation */
+.uw-collection-categories {
+  align-items: flex-start;
+  gap: 24px;
+  padding: 10px 0 22px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #eeece8;
+}
+
+.uw-collection-category {
+  flex-basis: 94px;
+  flex-shrink: 0;
+}
+
+.uw-collection-category__image {
+  width: 78px;
+  height: 78px;
+  margin-bottom: 10px;
+  background: #f6f4f0;
+  transition: transform 0.25s ease;
+}
+
+.uw-collection-category:hover .uw-collection-category__image {
+  transform: translateY(-3px);
+}
+
+.uw-collection-category span {
+  color: #514d47;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Toolbar */
+.uw-collection-toolbar {
+  min-height: 48px;
+  padding: 10px 0;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #eeece8;
+  color: #625e58;
+  font-size: 12px;
+}
+
+.uw-collection-toolbar select {
+  min-height: 38px;
+  padding: 8px 30px 8px 12px;
+  border: 1px solid #e5e1db;
+  border-radius: 2px;
+  color: #34312d;
+  background-color: #fff;
+  font: inherit;
+}
+
+.uw-collection-filter-trigger {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-color: #e5e1db;
+  border-radius: 2px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.uw-collection-filter-trigger:hover {
+  background: #f7f5f2;
+  border-color: #c9c3ba;
+}
+
+/* Product grid */
+.collection-products {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px 22px;
+  align-items: start;
+}
+
+.collection-product {
+  min-width: 0;
+  width: 100%;
+}
+.collection-product[hidden] {
+  display: none !important;
+}
+
+.collection-product__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: #fff;
+}
+
+.collection-product__image > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.35s ease;
+}
+
+.collection-product:hover .collection-product__image > img {
+  transform: scale(1.035);
+}
+
+.collection-product__content {
+  padding: 12px 2px 0;
+}
+
+.collection-product__content p {
+  margin: 0;
+}
+
+.collection-product__content p:first-child {
+  margin-bottom: 6px;
+  color: #302d29;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.collection-product__content p:first-child a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.collection-product__content p:first-child a:hover {
+  color: #8b6747;
+}
+
+.collection-product__content p:last-child {
+  color: #393530;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Active filters */
+.uw-collection-active-filters a {
+  border: 1px solid #e8e4de;
+  background: #faf9f7;
+  border-radius: 2px;
+}
+/* Collection product card details */
+
+.collection-product__details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.collection-product__info {
+  min-width: 0;
+}
+
+.collection-product__title {
+  margin: 0 0 6px;
+  color: #302d29;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.45;
+  white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+}
+
+.collection-product__title a {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+min-width: 0;
+}
+
+.collection-product__rating {
+  min-height: 19px;
+  margin-bottom: 7px;
+}
+
+.collection-product__rating .jdgm-widget {
+  font-size: 12px;
+}
+
+.collection-product__pricing {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.collection-product__price {
+  color: #302d29;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.collection-product__compare {
+  color: #99918a;
+  font-size: 12px;
+  text-decoration: line-through;
+}
+
+.collection-product__discount {
+  color: #489a3b;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.collection-product__finishes {
+  /* width: 112px; */
+  padding-top: 2px;
+}
+
+.collection-product__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+
+.collection-product__swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  overflow: hidden;
+  border: 1px solid #ded8d0;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.collection-product__swatch[aria-pressed="true"] {
+  border: 1.5px solid #554333;
+  box-shadow: 0 0 0 1px #fff inset;
+}
+
+.collection-product__swatch img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.collection-product__add-button {
+  display: block;
+  width: 100%;
+  margin-top: 13px;
+  padding: 11px 14px;
+  border: 1px solid #39332c;
+  background: #39332c;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .06em;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+
+.collection-product__add-button:hover {
+  background: #fff;
+  color: #39332c;
+}
+
+.collection-product__add-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.collection-product__cart-message {
+  display: block;
+  min-height: 15px;
+  margin-top: 4px;
+  font-size: 11px;
+}
+/* Desktop refinement */
+@media (min-width: 1200px) {
   .collection-products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 38px 26px;
   }
 }
+
+@media (min-width: 1500px) {
+  .collection-products {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 36px 24px;
+  }
+}
+@media (min-width: 601px) and (max-width: 1024px) {
+  .uw-collection-page {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding: 0 24px;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  .uw-collection-results {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  /* Related category navigation */
+  .uw-collection-categories {
+    gap: 24px;
+    width: 100%;
+  }
+
+  .uw-collection-category {
+    flex-basis: 100px;
+  }
+
+  .uw-collection-category__image {
+    width: 88px;
+    height: 88px;
+  }
+
+  /* Filter and sort toolbar */
+  .uw-collection-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .uw-collection-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .uw-collection-filter-trigger {
+    display: inline-flex;
+  }
+
+  .uw-collection-sort {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .uw-collection-sort label {
+    display: none;
+  }
+
+  .uw-collection-sort select {
+    max-width: 145px;
+    padding: 8px 5px;
+  }
+
+  /* Slide-out filter drawer */
+  .uw-collection-filters {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1002;
+    width: min(420px, 80%);
+    padding: 24px;
+    background: #fff;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    visibility: hidden;
+  }
+
+  .uw-collection-filters.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  #uw-filter-close {
+    display: block;
+  }
+
+  .uw-collection-drawer-overlay.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.42);
+  }
+
+  body.uw-filter-drawer-open {
+    overflow: hidden;
+  }
+
+  /* Product grid */
+  .collection-products {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+  .uw-collection-header {
+  padding: 24px 24px 8px;
+}
+
+.uw-collection-header h1 {
+  font-size: 27px;
+}
+
+.uw-collection-categories {
+  gap: 20px;
+  padding-bottom: 18px;
+}
+
+.uw-collection-category {
+  flex-basis: 88px;
+}
+
+.uw-collection-category__image {
+  width: 72px;
+  height: 72px;
+}
+
+.collection-products {
+  gap: 26px 16px;
+}
+
+.collection-product__content {
+  padding-top: 10px;
+}
+}
+
+/* Wider tablets: three product columns */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .collection-products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 18px;
+  }
+}
+
+/* ========================================
+   MOBILE: 600px AND BELOW
+======================================== */
 
 @media (max-width: 600px) {
   .uw-collection-page {
-    grid-template-columns: 1fr;
-    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    gap: 0;
+    padding: 0 15px;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  .uw-collection-results {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .collection-products {
+    width: 100%;
+    min-width: 0;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px 10px;
   }
+
+  /* Related categories */
+  .uw-collection-categories {
+    gap: 22px;
+  }
+
+  .uw-collection-category {
+    flex-basis: 100px;
+  }
+
+  .uw-collection-category__image {
+    width: 88px;
+    height: 88px;
+  }
+
+  /* Toolbar */
+  .uw-collection-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .uw-collection-toolbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .uw-collection-filter-trigger {
+    display: inline-flex;
+  }
+
+  .uw-collection-sort {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .uw-collection-sort label {
+    display: none;
+  }
+
+  .uw-collection-sort select {
+    max-width: 125px;
+    padding: 8px 5px;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+  }
+
+  /* Slide-out filter drawer */
+  .uw-collection-filters {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1002;
+    width: min(88%, 360px);
+    padding: 22px 20px;
+    background: #fff;
+    overflow-y: auto;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    visibility: hidden;
+  }
+
+  .uw-collection-filters.is-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  #uw-filter-close {
+    display: block;
+  }
+
+  .uw-collection-drawer-overlay.is-open {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: rgba(0, 0, 0, 0.42);
+  }
+
+  body.uw-filter-drawer-open {
+    overflow: hidden;
+  }
+
+.uw-collection-header {
+  padding: 18px 15px 8px;
+}
+
+.uw-collection-breadcrumb {
+  gap: 7px;
+  margin-bottom: 9px;
+  font-size: 10px;
+}
+
+.uw-collection-header h1 {
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.uw-collection-categories {
+  gap: 15px;
+  padding: 8px 0 17px;
+  margin-bottom: 12px;
+}
+
+.uw-collection-category {
+  flex-basis: 78px;
+}
+
+.uw-collection-category__image {
+  width: 66px;
+  height: 66px;
+  margin-bottom: 8px;
+}
+
+.uw-collection-category span {
+  font-size: 11px;
+}
+
+.uw-collection-toolbar {
+  min-height: 44px;
+  padding: 8px 0;
+  margin-bottom: 16px;
+}
+
+.collection-products {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 23px 12px;
+}
+
+.collection-product__content {
+  padding: 9px 1px 0;
+}
+
+.collection-product__content p:first-child {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.collection-product__content p:last-child {
+  font-size: 13px;
+}
+.collection-product__details {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .collection-product__info {
+    display: contents;
+  }
+
+  .collection-product__title {
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+
+  .collection-product__finishes {
+    grid-row: 2;
+    width: 100%;
+    padding: 0;
+  }
+
+  .collection-product__swatches {
+    gap: 6px;
+  }
+
+  .collection-product__swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .collection-product__rating {
+    grid-row: 3;
+    margin: 0;
+  }
+
+  .collection-product__pricing {
+    grid-row: 4;
+  }
+
+  .collection-product__add-button {
+    margin-top: 10px;
+    padding: 9px 8px;
+    font-size: 11px;
+  }
 }
 {% endstylesheet %}
+<script>
+  (() => {
+    const section = document.querySelector('.uw-collection-page');
+    if (!section || section.dataset.filterDrawerReady) return;
 
+    section.dataset.filterDrawerReady = 'true';
+
+    const drawer = section.querySelector('#uw-collection-filters');
+    const openButton = section.querySelector('#uw-filter-open');
+    const closeButton = section.querySelector('#uw-filter-close');
+    const overlay = section.querySelector('#uw-filter-overlay');
+
+    if (!drawer || !openButton || !closeButton || !overlay) return;
+
+    function openDrawer() {
+      drawer.classList.add('is-open');
+      overlay.classList.add('is-open');
+      openButton.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('uw-filter-drawer-open');
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove('is-open');
+      overlay.classList.remove('is-open');
+      openButton.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('uw-filter-drawer-open');
+    }
+
+    openButton.addEventListener('click', openDrawer);
+    closeButton.addEventListener('click', closeDrawer);
+    overlay.addEventListener('click', closeDrawer);
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
+        closeDrawer();
+      }
+    });
+  })();
+
+  (() => {
+    const initializeCards = (root = document) => {
+      const cards = root.matches?.('[data-collection-product]')
+        ? [root]
+        : root.querySelectorAll('[data-collection-product]');
+  
+      cards.forEach((card) => {
+      if (card.dataset.cardReady) return;
+      card.dataset.cardReady = 'true';
+  
+      const variantsElement = card.querySelector('[data-product-variants]');
+      const swatches = card.querySelectorAll('[data-finish-swatch]');
+      const addButton = card.querySelector('[data-add-to-cart]');
+      const selectedFinish = card.querySelector('.collection-product__selected-finish');
+      const priceElement = card.querySelector('.collection-product__price');
+      const compareElement = card.querySelector('.collection-product__compare');
+      const discountElement = card.querySelector('.collection-product__discount');
+      const message = card.querySelector('.collection-product__cart-message');
+      const imageLink = card.querySelector('.collection-product__image');
+      const image = imageLink?.querySelector('img');
+  
+      if (!variantsElement || !addButton) return;
+  
+      let variants;
+  
+      try {
+        variants = JSON.parse(variantsElement.textContent);
+      } catch (error) {
+        return;
+      }
+  
+      const finishIndex = Number(card.dataset.finishIndex);
+      const defaultVariant = variants.find(
+        variant => String(variant.id) === card.dataset.defaultVariantId
+      );
+  
+      if (!defaultVariant) return;
+  
+      let currentVariant = defaultVariant;
+  
+      const formatMoney = (amount) => {
+        const formattedAmount = new Intl.NumberFormat('en-IN', {
+          maximumFractionDigits: 0
+        }).format(amount / 100);
+      
+        return `₹${formattedAmount}`;
+      };
+  
+      const updateCard = (variant) => {
+        currentVariant = variant;
+  
+        addButton.dataset.variantId = variant.id;
+  
+        if (priceElement) {
+          priceElement.textContent = formatMoney(variant.price);
+        }
+  
+        if (variant.compare_at_price > variant.price) {
+          const percent = Math.round(
+            ((variant.compare_at_price - variant.price) /
+              variant.compare_at_price) * 100
+          );
+  
+          if (compareElement) {
+            compareElement.textContent = formatMoney(variant.compare_at_price);
+          } else {
+            const compare = document.createElement('span');
+            compare.className = 'collection-product__compare';
+            compare.textContent = formatMoney(variant.compare_at_price);
+            card.querySelector('.collection-product__pricing')
+              .appendChild(compare);
+          }
+  
+          const compare = card.querySelector('.collection-product__compare');
+          if (compare) compare.hidden = false;
+  
+          if (discountElement) {
+            discountElement.textContent = `${percent}% OFF`;
+            discountElement.hidden = false;
+          } else {
+            const discount = document.createElement('span');
+            discount.className = 'collection-product__discount';
+            discount.textContent = `${percent}% OFF`;
+            card.querySelector('.collection-product__pricing')
+              .appendChild(discount);
+          }
+        } else {
+          if (compareElement) compareElement.hidden = true;
+          if (discountElement) discountElement.hidden = true;
+  
+          const compare = card.querySelector('.collection-product__compare');
+          const discount = card.querySelector('.collection-product__discount');
+  
+          if (compare) compare.hidden = true;
+          if (discount) discount.hidden = true;
+        }
+  
+        const matchingSwatch = Array.from(swatches).find(
+          (swatch) => swatch.dataset.finish === variant.options[finishIndex]
+        );
+        
+        const variantImage =
+          variant.featured_image?.src ||
+          matchingSwatch?.dataset.imageSrc;
+        
+        if (image && variantImage) {
+          image.src = variantImage;
+          image.removeAttribute('srcset');
+          image.removeAttribute('sizes');
+        }
+  
+        if (imageLink) {
+          imageLink.href = `${imageLink.href.split('?')[0]}?variant=${variant.id}`;
+        }
+  
+        if (selectedFinish) {
+          selectedFinish.textContent = variant.options[finishIndex] || '';
+        }
+  
+        swatches.forEach((swatch) => {
+          const active = swatch.dataset.finish === variant.options[finishIndex];
+          swatch.setAttribute('aria-pressed', String(active));
+        });
+  
+        message.textContent = '';
+      };
+  
+      swatches.forEach((swatch) => {
+        swatch.addEventListener('click', () => {
+          const finish = swatch.dataset.finish;
+  
+          const matchingVariants = variants.filter((variant) =>
+            variant.available &&
+            variant.options[finishIndex] === finish
+          );
+  
+          if (!matchingVariants.length) return;
+  
+          // Prefer the same size and storage combination as the default variant.
+          let chosenVariant = matchingVariants.find((variant) =>
+            variant.options.every((value, index) =>
+              index === finishIndex ||
+              value === defaultVariant.options[index]
+            )
+          );
+  
+          // If that exact combination is unavailable, use the cheapest
+          // available variant in the selected finish.
+          if (!chosenVariant) {
+            chosenVariant = matchingVariants.sort(
+              (a, b) => a.price - b.price
+            )[0];
+          }
+  
+          updateCard(chosenVariant);
+        });
+      });
+      card.__uwSelectWoodVariant = (selectedTypes, selectedFinishes) => {
+        if (!selectedTypes.size && !selectedFinishes.size) {
+          updateCard(defaultVariant);
+          return true;
+        }
+      
+        const matchingVariants = variants.filter((variant) => {
+          if (!variant.available) return false;
+      
+          const value = variant.options?.[finishIndex] ??
+            variant[`option${finishIndex + 1}`];
+      
+          if (!value) return false;
+      
+          const parts = value.trim().split(/\s+-\s+/);
+          if (parts.length !== 2) return false;
+
+          const type = parts[0].trim();
+          const finish = parts[1].trim();
+      
+          return (
+            (!selectedTypes.size || selectedTypes.has(type)) &&
+            (!selectedFinishes.size || selectedFinishes.has(finish))
+          );
+        });
+      
+        if (!matchingVariants.length) return false;
+      
+        let chosenVariant = matchingVariants.find((variant) =>
+          variant.options.every((value, index) =>
+            index === finishIndex ||
+            value === defaultVariant.options[index]
+          )
+        );
+      
+        if (!chosenVariant) {
+          chosenVariant = matchingVariants.reduce((cheapest, variant) =>
+            variant.price < cheapest.price ? variant : cheapest
+          );
+        }
+      
+        updateCard(chosenVariant);
+        return true;
+      };
+      addButton.addEventListener('click', async () => {
+        if (!currentVariant?.available) return;
+  
+        addButton.disabled = true;
+        addButton.textContent = 'Adding...';
+        message.textContent = '';
+  
+        try {
+          const response = await fetch(
+            `${window.Shopify?.routes?.root || '/'}cart/add.js`,
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                id: currentVariant.id,
+                quantity: 1
+              })
+            }
+          );
+  
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.description || 'Unable to add this item.');
+          }
+  
+          await response.json();
+  
+          addButton.textContent = 'Added to Cart';
+          message.textContent = 'Successfully added to your cart.';
+  
+          document.dispatchEvent(new CustomEvent('cart:refresh'));
+        } catch (error) {
+          message.textContent = error.message;
+          addButton.textContent = 'Add to Cart';
+        } finally {
+          addButton.disabled = false;
+  
+          if (addButton.textContent === 'Adding...') {
+            addButton.textContent = 'Add to Cart';
+          }
+        }
+      });
+    });
+    };
+
+    initializeCards();
+  
+    document.addEventListener('uw:collection-cards-added', (event) => {
+      if (event.detail) initializeCards(event.detail);
+    });
+  })();
+  (() => {
+    const section = document.querySelector('.uw-collection-page');
+    if (!section || section.dataset.woodFiltersReady) return;
+    section.dataset.woodFiltersReady = 'true';
+  
+    const grid = section.querySelector('.collection-products');
+    const typeContainer = section.querySelector('[data-wood-filter-options="type"]');
+    const finishContainer = section.querySelector('[data-wood-filter-options="finish"]');
+  
+    if (!grid || !typeContainer || !finishContainer) return;
+  
+    const pageCountElement = section.querySelector('[data-collection-page-count]');
+    const pageCount = Number(pageCountElement?.dataset.collectionPageCount || 1);
+    const currentPage = Number(new URL(window.location.href).searchParams.get('page') || 1);
+  
+    const initialParams = new URLSearchParams(window.location.search);
+
+    const selected = {
+      type: new Set(initialParams.getAll('wood_type')),
+      finish: new Set(initialParams.getAll('wood_finish'))
+    };
+    function updateWoodFilterUrl() {
+      const url = new URL(window.location.href);
+    
+      url.searchParams.delete('wood_type');
+      url.searchParams.delete('wood_finish');
+    
+      selected.type.forEach((value) => {
+        url.searchParams.append('wood_type', value);
+      });
+    
+      selected.finish.forEach((value) => {
+        url.searchParams.append('wood_finish', value);
+      });
+    
+      // Reset pagination when filters change.
+      url.searchParams.delete('page');
+    
+      const nextUrl = url.pathname + url.search;
+    
+      if (nextUrl !== window.location.pathname + window.location.search) {
+        window.history.pushState({}, '', nextUrl);
+      }
+    }
+    function getCombinations(card) {
+      if (card.__uwWoodCombinations) return card.__uwWoodCombinations;
+  
+      const result = [];
+      const rawIndex = card.dataset.finishIndex;
+      const finishIndex = rawIndex === '' ? -1 : Number(rawIndex);
+      const variantsElement = card.querySelector('[data-product-variants]');
+  
+      if (finishIndex < 0 || !variantsElement) {
+        card.__uwWoodCombinations = result;
+        return result;
+      }
+  
+      try {
+        const variants = JSON.parse(variantsElement.textContent);
+  
+        variants.forEach((variant) => {
+          if (!variant.available) return;
+  
+          const value =
+            variant[`option${finishIndex + 1}`] ??
+            variant.options?.[finishIndex];
+          if (!value) return;
+  
+          const parts = value.trim().split(/\s+-\s+/);
+          if (parts.length !== 2) return;
+
+          const type = parts[0].trim();
+          const finish = parts[1].trim();
+  
+          if (type && finish) {
+            result.push({ type, finish });
+          }
+        });
+      } catch (error) {
+        console.warn('Could not read product wood variants:', error);
+      }
+  
+      card.__uwWoodCombinations = result;
+      return result;
+    }
+  
+    function getCards() {
+      return Array.from(grid.querySelectorAll('[data-collection-product]'));
+    }
+  
+    function applyFilters() {
+      const hasActiveFilters =
+        selected.type.size > 0 || selected.finish.size > 0;
+    
+      getCards().forEach((card) => {
+        if (!hasActiveFilters) {
+          card.hidden = false;
+          card.__uwSelectWoodVariant?.(selected.type, selected.finish);
+          return;
+        }
+    
+        const combinations = getCombinations(card);
+    
+        const matches = combinations.some(({ type, finish }) => {
+          return (
+            (!selected.type.size || selected.type.has(type)) &&
+            (!selected.finish.size || selected.finish.has(finish))
+          );
+        });
+    
+        card.hidden = !matches;
+    
+        if (matches) {
+          card.__uwSelectWoodVariant?.(selected.type, selected.finish);
+        }
+      });
+      const visibleCount = getCards().filter(
+        (card) => !card.hidden
+      ).length;
+      
+      let noResultsMessage = section.querySelector('[data-wood-no-results]');
+      
+      if (!noResultsMessage) {
+        noResultsMessage = document.createElement('div');
+        noResultsMessage.dataset.woodNoResults = 'true';
+        noResultsMessage.textContent =
+          'No products found. Try removing one or more filters.';
+      
+        noResultsMessage.style.cssText =
+          'grid-column: 1 / -1; text-align: center; padding: 50px 20px; font-size: 16px; color: #666;';
+      
+        grid.insertAdjacentElement('afterend', noResultsMessage);
+      }
+      
+      noResultsMessage.hidden = visibleCount > 0;
+    }
+  
+    function renderOptions(container, values, group) {
+      container.replaceChildren();
+  
+      if (!values.size) {
+        container.textContent = 'No options available';
+        return;
+      }
+  
+      Array.from(values.entries())
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .forEach(([value, count]) => {
+          const label = document.createElement('label');
+          label.className = 'uw-collection-filter__value';
+  
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.value = value;
+          input.dataset.woodGroup = group;
+          input.checked = selected[group].has(value);
+
+          if (input.checked) {
+            label.classList.add('is-active');
+          }
+          const checkbox = document.createElement('span');
+          checkbox.className = 'uw-collection-filter__checkbox';
+  
+          const name = document.createElement('span');
+          name.textContent = value;
+  
+          const countElement = document.createElement('span');
+          countElement.className = 'uw-collection-filter__count';
+          countElement.textContent = count;
+  
+          label.append(input, checkbox, name, countElement);
+          container.appendChild(label);
+  
+          input.addEventListener('change', () => {
+            if (input.checked) {
+              selected[group].add(value);
+            } else {
+              selected[group].delete(value);
+            }
+  
+            label.classList.toggle('is-active', input.checked);
+            updateWoodFilterUrl();
+            applyFilters();
+          });
+        });
+    }
+  
+    async function loadCollectionProducts() {
+      const cards = getCards();
+      const cardsToLoad = [];
+  
+      for (let page = 1; page <= pageCount; page++) {
+        if (page === currentPage) continue;
+  
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', page);
+        url.searchParams.set('section_id', 'main');
+  
+        const response = await fetch(url.toString(), {
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+  
+        if (!response.ok) {
+          throw new Error(`Could not load collection page ${page}`);
+        }
+  
+        const html = await response.text();
+        const parsed = new DOMParser().parseFromString(html, 'text/html');
+        const sourceGrid = parsed.querySelector('.collection-products');
+  
+        if (!sourceGrid) {
+          throw new Error(`Product grid not found on page ${page}`);
+        }
+  
+        sourceGrid.querySelectorAll('[data-collection-product]').forEach((card) => {
+          cardsToLoad.push(document.importNode(card, true));
+        });
+      }
+  
+      cardsToLoad.forEach((card) => grid.appendChild(card));
+  
+      if (cardsToLoad.length) {
+        document.dispatchEvent(
+          new CustomEvent('uw:collection-cards-added', { detail: grid })
+        );
+      }
+  
+      return cards.length + cardsToLoad.length;
+    }
+  
+    async function initializeWoodFilters() {
+      try {
+        await loadCollectionProducts();
+  
+        const typeCounts = new Map();
+        const finishCounts = new Map();
+  
+        getCards().forEach((card) => {
+          const combinations = getCombinations(card);
+          const productTypes = new Set();
+          const productFinishes = new Set();
+  
+          combinations.forEach(({ type, finish }) => {
+            productTypes.add(type);
+            productFinishes.add(finish);
+          });
+  
+          productTypes.forEach((type) => {
+            typeCounts.set(type, (typeCounts.get(type) || 0) + 1);
+          });
+  
+          productFinishes.forEach((finish) => {
+            finishCounts.set(finish, (finishCounts.get(finish) || 0) + 1);
+          });
+        });
+  
+        renderOptions(typeContainer, typeCounts, 'type');
+        renderOptions(finishContainer, finishCounts, 'finish');
+        applyFilters();
+      } catch (error) {
+        console.error('Wood filters could not be initialized:', error);
+        typeContainer.textContent = 'Unable to load wood filters. Please refresh.';
+        finishContainer.textContent = 'Unable to load wood filters. Please refresh.';
+      }
+    }
+  
+    initializeWoodFilters();
+  })();
+</script>
 {% schema %}
 {
   "name": "t:general.collection",

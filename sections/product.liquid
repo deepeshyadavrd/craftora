@@ -368,12 +368,16 @@
             <table class="uw-product__spec-table">
               <tbody>
                 <tr>
-                  <th>Wood Type</th>
-                  <td data-spec-wood>—</td>
+                  <th>Primary Material</th>
+                  <td data-spec-primary-material>—</td>
                 </tr>
                 <tr>
                   <th>Bed Size</th>
                   <td data-spec-size>—</td>
+                </tr>
+                <tr>
+                  <th>Secondary Material</th>
+                  <td data-spec-secondary-material>—</td>
                 </tr>
                 <tr>
                   <th>Dimensions</th>
@@ -433,7 +437,8 @@
 {% endif %}
 
 {% assign installation_info = shop.metafields.custom.installation_information %}
-{% if product.metafields.custom.requires_installation.value == true and installation_info != blank %}
+
+{% if installation_info != blank %}
   <details class="uw-product__accordion">
     <summary>Installation Information</summary>
     <div class="uw-product__accordion-content">
@@ -485,12 +490,13 @@
       {% for variant in product.variants %}
         {
           "id": {{ variant.id | json }},
-          "dimensions": {{ variant.metafields.custom.dimensions.value | default: '' | json }},
+          "dimensions_inches": {{ variant.metafields.custom.dimensions_inches.value | default: '' | json }},
+          "secondary_material": {{ variant.metafields.custom.secondary_material.value | default: '' | json }},
           "warranty": {{ variant.metafields.custom.warranty.value | default: '' | json }}
         }{% unless forloop.last %},{% endunless %}
       {% endfor %}
     ]
-    </script>
+  </script>
 
   <script>
     function initializeUrbanwoodProduct(root) {
@@ -709,20 +715,33 @@
         };
       
         const woodFinish = getOptionValue('wood-finish');
-        const wood = woodFinish.split(' - ')[0];
+        const primaryMaterial = woodFinish.split(' - ')[0];
         const size = getOptionValue('bed-size');
       
-        const woodElement = root.querySelector('[data-spec-wood]');
+        const primaryMaterialElement = root.querySelector('[data-spec-primary-material]');
         const sizeElement = root.querySelector('[data-spec-size]');
-        const dimensionsElement = root.querySelector('[data-spec-dimensions]');
+        const secondaryMaterialElement = root.querySelector('[data-spec-secondary-material]');
         const warrantyElement = root.querySelector('[data-spec-warranty]');
+        const dimensionsElement = root.querySelector('[data-spec-dimensions]');
       
-        if (woodElement) woodElement.textContent = wood || '—';
-        if (sizeElement) sizeElement.textContent = size || '—';
-        if (dimensionsElement) dimensionsElement.textContent =
-          spec?.dimensions || '—';
-        if (warrantyElement) warrantyElement.textContent =
-          spec?.warranty || '—';
+        if (primaryMaterialElement) {
+          primaryMaterialElement.textContent = primaryMaterial || '—';
+        }
+      
+        if (sizeElement) {
+          sizeElement.textContent = size || '—';
+        }
+      
+        if (secondaryMaterialElement) {
+          secondaryMaterialElement.textContent = spec?.secondary_material || '—';
+        }
+      
+        if (warrantyElement) {
+          warrantyElement.textContent = spec?.warranty || '—';
+        }
+        if (dimensionsElement) {
+          dimensionsElement.textContent = spec?.dimensions_inches || '—';
+        }
       }
       function updateVariant() {
         const variant = getSelectedVariant();
@@ -1100,6 +1119,14 @@ productObserver.observe(document.body, {
 });
 
   </script>
+  <div style="display:none" id="uw-dimensions-debug">
+    {% for variant in product.variants %}
+      <span
+        data-variant-id="{{ variant.id }}"
+        data-dimensions="{{ variant.metafields.custom.dimensions_inches.value | escape }}"
+      ></span>
+    {% endfor %}
+  </div>
 
   <style>
 
