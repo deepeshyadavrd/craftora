@@ -375,14 +375,38 @@
                   <th>Bed Size</th>
                   <td data-spec-size>—</td>
                 </tr>
+                {% if product.selected_or_first_available_variant.metafields.custom.secondary_material.value != blank %}
                 <tr>
                   <th>Secondary Material</th>
                   <td data-spec-secondary-material>—</td>
                 </tr>
+              {% endif  %}
                 <tr>
-                  <th>Dimensions</th>
+                  <th>Dimensions (Inches)</th>
                   <td data-spec-dimensions>—</td>
                 </tr>
+                {% assign collection_name = product.metafields.custom.collection.value %}
+
+                {% if collection_name != blank %}
+                  <tr>
+                    <th>Collection</th>
+                    <td>{{ collection_name }}</td>
+                  </tr>
+                {% endif %}
+                {% assign requires_installation = product.metafields.custom.requires_installation.value %}
+
+                {% if product.metafields.custom.requires_installation != blank %}
+                  <tr>
+                    <th>Assembly</th>
+                    <td>
+                      {% if requires_installation %}
+                        Yes, assembly required
+                      {% else %}
+                        No, it will be delivered assembled
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endif %}
               </tbody>
             </table>
           </div>
@@ -408,7 +432,9 @@
   </details>
 {% endif %}
 
+{% assign support_phone = shop.metafields.custom.customer_support_phone.value | default: '+91-9311662426' %}
 {% assign warranty_info = product.metafields.custom.warranty_information %}
+{% assign installation_info = shop.metafields.custom.installation_information %}
 {% assign has_warranty = false %}
 
 {% for variant in product.variants %}
@@ -418,31 +444,15 @@
   {% endif %}
 {% endfor %}
 
-{% if has_warranty or warranty_info != blank %}
+{% if has_warranty or warranty_info != blank or installation_info != blank %}
   <details class="uw-product__accordion">
     <summary>Warranty & Installation</summary>
+
     <div class="uw-product__accordion-content">
-      {% if has_warranty %}
-        <p>
-          This product comes with a warranty of
-          <strong data-spec-warranty>—</strong>.
-        </p>
+
+      {% if installation_info != blank %}
+        {{ installation_info | metafield_tag | replace: '+91-9999999999', support_phone | replace: 'waperiod', '<strong data-spec-warranty>—</strong>'}}
       {% endif %}
-
-      {% if warranty_info != blank %}
-        {{ warranty_info | metafield_tag }}
-      {% endif %}
-    </div>
-  </details>
-{% endif %}
-
-{% assign installation_info = shop.metafields.custom.installation_information %}
-
-{% if installation_info != blank %}
-  <details class="uw-product__accordion">
-    <summary>Installation Information</summary>
-    <div class="uw-product__accordion-content">
-      {{ installation_info | metafield_tag }}
     </div>
   </details>
 {% endif %}
@@ -571,13 +581,62 @@
         productTitle.textContent = parts.join(' - ');
       }
 
-      function getSelectedVariant() {
-        return variants.find(variant => {
-          return optionGroups.every(group => {
+      function getSelectedVariant(changedPosition) {
+        // First, try the exact selected combination.
+        const exactVariant = variants.find(variant => {
+          return variant.available && optionGroups.every(group => {
             const position = Number(group.dataset.optionPosition);
             return variant.options[position - 1] === selected[position];
           });
         });
+      
+        if (exactVariant) return exactVariant;
+      
+        // If unavailable, find an available variant matching
+        // the option the customer just changed.
+        let candidates = variants.filter(variant => {
+          if (!variant.available) return false;
+      
+          if (changedPosition) {
+            return variant.options[changedPosition - 1] ===
+              selected[changedPosition];
+          }
+      
+          return true;
+        });
+      
+        if (!candidates.length) return null;
+      
+        // Prefer variants that preserve the remaining selections.
+        candidates.sort((a, b) => {
+          const getScore = variant => {
+            let score = 0;
+      
+            optionGroups.forEach(group => {
+              const position = Number(group.dataset.optionPosition);
+      
+              if (position === changedPosition) return;
+      
+              if (variant.options[position - 1] !== selected[position]) {
+                score++;
+              }
+            });
+      
+            return score;
+          };
+      
+          return getScore(a) - getScore(b);
+        });
+      
+        const bestVariant = candidates[0];
+      
+        // Update all selected options to the available combination.
+        optionGroups.forEach(group => {
+          const position = Number(group.dataset.optionPosition);
+          selected[position] = bestVariant.options[position - 1];
+        });
+      
+        return bestVariant;
       }
 
       function formatMoney(cents) {
@@ -743,8 +802,8 @@
           dimensionsElement.textContent = spec?.dimensions_inches || '—';
         }
       }
-      function updateVariant() {
-        const variant = getSelectedVariant();
+      function updateVariant(changedPosition) {
+        const variant = getSelectedVariant(changedPosition);
 
         updateAvailability();
         updateSwatches();
@@ -831,7 +890,7 @@
             if (button.disabled) return;
           
             selected[position] = button.dataset.optionValue;
-            updateVariant();
+            updateVariant(position);
           });
         });
       });
@@ -849,7 +908,7 @@
           const value = swatch.dataset.variantValue;
         
           selected[position] = value;
-          updateVariant();
+          updateVariant(position);
         });
       });
       // Gallery thumbnail navigation
