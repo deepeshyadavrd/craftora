@@ -16,6 +16,7 @@
 {% assign wood_option = blank %}
 {% assign size_option = blank %}
 {% assign storage_option = blank %}
+{% assign category_colors = product.metafields.shopify.color-pattern.value %}
 
 {% for option in product.options_with_values %}
   {% assign option_name = option.name | strip |downcase %}
@@ -238,57 +239,85 @@
             </div>
           </fieldset>
         {% endif %}
+        {% if wood_option != blank %}
+          <fieldset class="uw-product__option uw-product__finish">
+            <legend> Wood &amp; Finish
+              <span data-finish-label></span>
+            </legend>
 
-        <fieldset class="uw-product__option uw-product__finish">
-          <legend>
-            Wood &amp; Finish
-            <span data-finish-label></span>
-          </legend>
-
-          <div class="uw-product__swatches">
-            {% for block in section.blocks %}
-              {% assign block_variant_value = block.settings.wood_type
-                | append: ' - '
-                | append: block.settings.finish_name
-              %}
-            
-              {% if wood_option.values contains block_variant_value %}
-                <button
-                  type="button"
-                  class="uw-product__swatch"
-                  data-finish="{{ block.settings.finish_name | escape }}"
-                  data-variant-value="{{ block_variant_value | escape }}"
-                  data-finish-wood="{{ block.settings.wood_type | escape }}"
-                  aria-label="{{ block.settings.finish_name | escape }}"
-                  aria-pressed="false"
-                  {{ block.shopify_attributes }}
-                >
-                  {% if block.settings.swatch_image != blank %}
-                    <img
-                      src="{{ block.settings.swatch_image | image_url: width: 120 }}"
-                      alt="{{ block.settings.finish_name | escape }}"
-                      width="60"
-                      height="60"
-                      loading="lazy"
-                    >
-                  {% else %}
-                    <span class="uw-product__swatch-placeholder">
-                      {{ block.settings.finish_name | slice: 0, 1 }}
-                    </span>
+            <div class="uw-product__swatches">
+              {% for block in section.blocks %}
+                {% assign block_variant_value = block.settings.wood_type
+                  | append: ' - '
+                  | append: block.settings.finish_name
+                %}
+                
+                {% unless wood_option.values contains block_variant_value %}
+                  {% if wood_option.values contains block.settings.finish_name %}
+                    {% assign block_variant_value = block.settings.finish_name %}
                   {% endif %}
-                  <span>{{ block.settings.wood_type | escape }}  {{ block.settings.finish_name }}</span>
-                </button>
-              {% endif %}
-            {% endfor %}
-          </div>
+                {% endunless %}
+                
+              
+                {% if wood_option.values contains block_variant_value %}
+                  <button
+                    type="button"
+                    class="uw-product__swatch"
+                    data-finish="{{ block.settings.finish_name | escape }}"
+                    data-variant-value="{{ block_variant_value | escape }}"
+                    data-finish-wood="{{ block.settings.wood_type | escape }}"
+                    aria-label="{{ block.settings.finish_name | escape }}"
+                    aria-pressed="false"
+                    {{ block.shopify_attributes }}
+                  >
+                    {% if block.settings.swatch_image != blank %}
+                      <img
+                        src="{{ block.settings.swatch_image | image_url: width: 120 }}"
+                        alt="{{ block.settings.finish_name | escape }}"
+                        width="60"
+                        height="60"
+                        loading="lazy"
+                      >
+                    {% else %}
+                      <span class="uw-product__swatch-placeholder">
+                        {{ block.settings.finish_name | slice: 0, 1 }}
+                      </span>
+                    {% endif %}
+                    <span>{{ block.settings.wood_type | escape }}  {{ block.settings.finish_name }}</span>
+                  </button>
+                {% endif %}
+              {% endfor %}
+            </div>
 
-          {% comment %} <input
-            type="hidden"
-            name="properties[Finish]"
-            value=""
-            data-finish-input
-          > {% endcomment %}
-        </fieldset>
+            {% comment %} <input
+              type="hidden"
+              name="properties[Finish]"
+              value=""
+              data-finish-input
+            > {% endcomment %}
+          </fieldset>
+        {% elsif category_colors != blank %}
+          <fieldset class="uw-product__option uw-product__finish">
+            <legend>Color</legend>
+        
+            <div class="uw-product__swatches">
+              {% for category_color in category_colors %}
+                <div
+                  class="uw-product__swatch{% if category_colors.size == 1 %} is-selected{% endif %}"
+                  aria-label="{{ category_color.label | escape }}"
+                  aria-pressed="{% if category_colors.size == 1 %}true{% else %}false{% endif %}"
+                >
+                  <span
+                    class="uw-product__swatch-placeholder"
+                    style="background-color: {{ category_color.color | escape }};"
+                  ></span>
+              
+                  <span>{{ category_color.label | escape }}</span>
+                </div>
+              {% endfor %}
+            </div>
+          </fieldset>
+        {% endif %}
 
         {% if size_option != blank %}
           <fieldset class="uw-product__option" data-option-position="{{ size_option.position }}" data-option-name="bed-size">
@@ -407,6 +436,65 @@
                     </td>
                   </tr>
                 {% endif %}
+                {% assign room_values = product.metafields.custom.room.value %}
+                {% if room_values != blank %}
+                  <tr>
+                    <th>Room</th>
+                    <td>
+                      {% for room in room_values %}
+                        {{ room.room_type.value | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endif %}
+
+                {% assign category_values = product.metafields.custom.product_category.value %}
+                {% if category_values != blank %}
+                  <tr>
+                    <th>Product Category</th>
+                    <td>
+                      {% for category in category_values %}
+                        {{ category.product_category.value | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endif %}
+
+                {% assign style_values = product.metafields.custom.design_style.value %}
+                {% if style_values != blank %}
+                  <tr>
+                    <th>Design Style</th>
+                    <td>
+                      {% for style in style_values %}
+                        {{ style.design_style.value | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endif %}
+
+                {% assign feature_values = product.metafields.custom.product_features.value %}
+                {% if feature_values != blank %}
+                  <tr>
+                    <th>Product Features</th>
+                    <td>
+                      {% for feature in feature_values %}
+                        {{ feature.product_features.value | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endif %}
+
+                {% assign configuration_values = product.metafields.custom.product_configuration.value %}
+                {% if configuration_values != blank %}
+                  <tr>
+                    <th>Product Configuration</th>
+                    <td>
+                      {% for configuration in configuration_values %}
+                        {{ configuration.name.value | escape }}{% unless forloop.last %}, {% endunless %}
+                      {% endfor %}
+                    </td>
+                  </tr>
+                {% endif %}
               </tbody>
             </table>
           </div>
@@ -500,12 +588,20 @@
       {% for variant in product.variants %}
         {
           "id": {{ variant.id | json }},
+          "primary_material": {{ variant.metafields.custom.primary_material.value | default: '' | json }},
           "dimensions_inches": {{ variant.metafields.custom.dimensions_inches.value | default: '' | json }},
           "secondary_material": {{ variant.metafields.custom.secondary_material.value | default: '' | json }},
           "warranty": {{ variant.metafields.custom.warranty.value | default: '' | json }}
         }{% unless forloop.last %},{% endunless %}
       {% endfor %}
     ]
+  </script>
+  <script type="application/json" data-product-specs>
+    {
+      "primary_material": {{ product.metafields.custom.primary_material.value | default: '' | json }},
+      "dimensions_inches": {{ product.metafields.custom.dimensions_inches.value | default: '' | json }},
+      "secondary_material": {{ product.metafields.custom.secondary_material.value | default: '' | json }}
+    }
   </script>
 
   <script>
@@ -518,6 +614,9 @@
       );
       const variantSpecs = JSON.parse(
         root.querySelector('[data-variant-specs]').textContent
+      );
+      const productSpecs = JSON.parse(
+        root.querySelector('[data-product-specs]').textContent
       );
 
       const optionGroups = [...root.querySelectorAll('[data-option-position]')];
@@ -555,30 +654,7 @@
       const baseProductTitle = {{ product.title | json }};
 
       function updateProductTitle() {
-        const getOptionValue = name => {
-          const group = optionGroups.find(
-            item => item.dataset.optionName === name
-          );
-        
-          return group
-            ? selected[Number(group.dataset.optionPosition)] || ''
-            : '';
-        };
-      
-        const woodFinish = getOptionValue('wood-finish');
-        const [wood, finish] = woodFinish.split(' - ');
-        const size = getOptionValue('bed-size');
-        const storage = getOptionValue('storage-type');
-      
-        const parts = [
-          baseProductTitle,
-          wood ? wood + ' Wood' : '',
-          finish ? finish + ' Finish' : '',
-          size ? size + ' Size' : '',
-          storage
-        ].filter(Boolean);
-      
-        productTitle.textContent = parts.join(' - ');
+        productTitle.textContent = baseProductTitle;
       }
 
       function getSelectedVariant(changedPosition) {
@@ -774,7 +850,14 @@
         };
       
         const woodFinish = getOptionValue('wood-finish');
-        const primaryMaterial = woodFinish.split(' - ')[0];
+      
+        const primaryMaterial =
+          spec?.primary_material ||
+          productSpecs.primary_material ||
+          (woodFinish.includes(' - ')
+            ? woodFinish.split(' - ')[0]
+            : '');
+      
         const size = getOptionValue('bed-size');
       
         const primaryMaterialElement = root.querySelector('[data-spec-primary-material]');
@@ -792,14 +875,21 @@
         }
       
         if (secondaryMaterialElement) {
-          secondaryMaterialElement.textContent = spec?.secondary_material || '—';
+          secondaryMaterialElement.textContent =
+            spec?.secondary_material ||
+            productSpecs.secondary_material ||
+            '—';
         }
       
         if (warrantyElement) {
           warrantyElement.textContent = spec?.warranty || '—';
         }
+      
         if (dimensionsElement) {
-          dimensionsElement.textContent = spec?.dimensions_inches || '—';
+          dimensionsElement.textContent =
+            spec?.dimensions_inches ||
+            productSpecs.dimensions_inches ||
+            '—';
         }
       }
       function updateVariant(changedPosition) {

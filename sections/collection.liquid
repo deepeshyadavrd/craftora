@@ -256,7 +256,7 @@
     {% assign default_variant = available_variants | sort: 'price' | first %}
   {% endif %}
 {% else %}
-  {% assign default_variant = blank %}
+  {% assign default_variant = available_variants | sort: 'price' | first %}
 {% endif %}
     
 {% if default_variant != blank %}
